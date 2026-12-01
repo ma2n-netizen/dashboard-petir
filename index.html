@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="data/rekap_lds_data.js?v=20261128_2"></script>
+  <script src="data/rekap_lds_data.js?v=20261201"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body {
@@ -8368,11 +8368,24 @@
     };
 
     function loadIndRecords() {
+      let localRecs = [];
       try {
         const raw = localStorage.getItem(IND_STORAGE_KEY);
-        indState.records = raw ? JSON.parse(raw) : [];
+        localRecs = raw ? JSON.parse(raw) : [];
       } catch (_) {
-        indState.records = [];
+        localRecs = [];
+      }
+      const seedRecs = Array.isArray(window.REKAP_LDS_DATA?.teg_induksi_records)
+        ? window.REKAP_LDS_DATA.teg_induksi_records
+        : [];
+      if (localRecs.length === 0 && seedRecs.length > 0) {
+        indState.records = seedRecs.slice();
+      } else if (seedRecs.length > 0) {
+        const existingIds = new Set(localRecs.map(r => r.id));
+        const missingSeeds = seedRecs.filter(s => !existingIds.has(s.id));
+        indState.records = [...localRecs, ...missingSeeds];
+      } else {
+        indState.records = localRecs;
       }
       updateIndBadges();
     }
