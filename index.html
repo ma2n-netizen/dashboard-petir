@@ -761,6 +761,27 @@
         </div>
       </div>
 
+      <!-- FILTER CEPAT & URUTAN CEPAT TABEL LDS -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-slate-400 font-semibold mr-1">Urutkan:</span>
+          <button type="button" data-ldssort="count" onclick="setLdsTableSort('count')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-bold bg-amber-500 text-slate-950 transition">⚡ Total Sambaran</button>
+          <button type="button" data-ldssort="pos" onclick="setLdsTableSort('pos')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">➕ Count (+)</button>
+          <button type="button" data-ldssort="neg" onclick="setLdsTableSort('neg')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">➖ Count (-)</button>
+          <button type="button" data-ldssort="min_ka" onclick="setLdsTableSort('min_ka')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">❄️ Min kA (-)</button>
+          <button type="button" data-ldssort="max_ka" onclick="setLdsTableSort('max_ka')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🔥 Max kA (+)</button>
+          <button type="button" data-ldssort="pka" onclick="setLdsTableSort('pka')" class="lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">💥 Max kA Gabungan</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-slate-400 font-semibold mr-1">Filter Cepat:</span>
+          <button type="button" data-ldsfilter="ALL" onclick="setLdsTableQuickFilter('ALL')" class="lds-qfilter-btn px-2.5 py-1 rounded-xl font-bold bg-amber-500 text-slate-950 transition">Semua</button>
+          <button type="button" data-ldsfilter="HAS_POS" onclick="setLdsTableQuickFilter('HAS_POS')" class="lds-qfilter-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Ada Count (+)</button>
+          <button type="button" data-ldsfilter="HAS_NEG" onclick="setLdsTableQuickFilter('HAS_NEG')" class="lds-qfilter-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Ada Count (-)</button>
+          <button type="button" data-ldsfilter="KA_30" onclick="setLdsTableQuickFilter('KA_30')" class="lds-qfilter-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Max kA ≥ 30</button>
+          <button type="button" data-ldsfilter="KA_50" onclick="setLdsTableQuickFilter('KA_50')" class="lds-qfilter-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Max kA ≥ 50</button>
+        </div>
+      </div>
+
       <div id="table-wrap-induk" class="overflow-x-auto max-h-[520px]">
         <table class="w-full text-left border-collapse text-xs">
           <thead class="sticky top-0 bg-slate-900 text-slate-300 uppercase text-[11px] border-b border-slate-700 z-10">
@@ -2415,7 +2436,9 @@
       indukLimit: "ALL",
       indukOrient: "vertical",
       towerMode: "top25",
-      searchQuery: ""
+      searchQuery: "",
+      tableSort: "count",
+      tableQuickFilter: "ALL"
     };
 
     // State Tab 2: Gangguan Petir
@@ -3527,10 +3550,54 @@
       }
     }
 
+    window.setLdsTableSort = function(sortKey) {
+      state.tableSort = sortKey || "count";
+      document.querySelectorAll(".lds-sort-btn").forEach(b => {
+        const act = b.dataset.ldssort === state.tableSort;
+        b.className = act
+          ? "lds-sort-btn px-2.5 py-1 rounded-xl font-bold bg-amber-500 text-slate-950 transition"
+          : "lds-sort-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+      renderTables();
+    };
+
+    window.setLdsTableQuickFilter = function(fKey) {
+      state.tableQuickFilter = fKey || "ALL";
+      document.querySelectorAll(".lds-qfilter-btn").forEach(b => {
+        const act = b.dataset.ldsfilter === state.tableQuickFilter;
+        b.className = act
+          ? "lds-qfilter-btn px-2.5 py-1 rounded-xl font-bold bg-amber-500 text-slate-950 transition"
+          : "lds-qfilter-btn px-2.5 py-1 rounded-xl font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+      renderTables();
+    };
+
+    function applyLdsTableQuickFilterAndSort(list) {
+      const f = state.tableQuickFilter || "ALL";
+      const s = state.tableSort || "count";
+      const filtered = list.filter(x => {
+        if (f === "HAS_POS" && !(x.pos > 0)) return false;
+        if (f === "HAS_NEG" && !(x.neg > 0)) return false;
+        if (f === "KA_30" && !(x.pka >= 30)) return false;
+        if (f === "KA_50" && !(x.pka >= 50)) return false;
+        return true;
+      });
+      return filtered.slice().sort((a, b) => {
+        if (s === "pos") return (b.pos - a.pos) || (b.count - a.count);
+        if (s === "neg") return (b.neg - a.neg) || (b.count - a.count);
+        if (s === "min_ka") return (a.min_ka - b.min_ka) || (b.count - a.count);
+        if (s === "max_ka") return (b.max_ka - a.max_ka) || (b.count - a.count);
+        if (s === "pka") return (b.pka - a.pka) || (b.count - a.count);
+        return (b.count - a.count) || (b.pka - a.pka);
+      });
+    }
+
     function renderTables() {
       const q = state.searchQuery.trim().toLowerCase();
-      const filteredInduk = currentIndukList.filter(item =>
-        !q || item.induk.toLowerCase().includes(q) || item.ultg.toLowerCase().includes(q)
+      const filteredInduk = applyLdsTableQuickFilterAndSort(
+        currentIndukList.filter(item =>
+          !q || item.induk.toLowerCase().includes(q) || item.ultg.toLowerCase().includes(q)
+        )
       );
       document.getElementById("count-tab-induk").textContent = fmtNum(filteredInduk.length);
 
@@ -3584,8 +3651,10 @@
         </tr>
       `;
 
-      const filteredTowers = currentTowerList.filter(t =>
-        !q || t.name.toLowerCase().includes(q) || t.induk.toLowerCase().includes(q) || t.ultg.toLowerCase().includes(q)
+      const filteredTowers = applyLdsTableQuickFilterAndSort(
+        currentTowerList.filter(t =>
+          !q || t.name.toLowerCase().includes(q) || t.induk.toLowerCase().includes(q) || t.ultg.toLowerCase().includes(q)
+        )
       );
       document.getElementById("count-tab-tower").textContent = fmtNum(filteredTowers.length);
 
