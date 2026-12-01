@@ -479,6 +479,12 @@
               <span class="flex items-center gap-2"><span>🎯</span><span>6. Analisa Petir (BFO &amp; SF)</span></span>
               <span id="badge-nav-analisa" class="px-2 py-0.5 text-[11px] rounded-full bg-indigo-500/20 text-indigo-300 font-bold">0 Data</span>
             </button>
+
+            <button id="main-tab-induksi" onclick="switchMainView('induksi')"
+                    class="main-nav-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center justify-between gap-2 text-left">
+              <span class="flex items-center gap-2"><span>🔌</span><span>7. Input Tegangan Induksi</span></span>
+              <span id="badge-nav-induksi" class="px-2 py-0.5 text-[11px] rounded-full bg-teal-500/20 text-teal-300 font-bold">0 Data</span>
+            </button>
           </div>
         </div>
 
@@ -518,6 +524,7 @@
       <button onclick="switchMainView('tanah')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 transition">🌱 4. Pentanahan (NS, CT Ring &amp; R Soil)</button>
       <button onclick="switchMainView('eval')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-orange-500 hover:text-white text-slate-200 transition">🔥 5. Evaluasi Kerawanan Petir</button>
       <button onclick="switchMainView('analisa')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-indigo-500 hover:text-white text-slate-200 transition">🎯 6. Analisa Petir (BFO &amp; SF)</button>
+      <button onclick="switchMainView('induksi')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-teal-500 hover:text-slate-950 text-slate-200 transition">🔌 7. Input Tegangan Induksi</button>
     </div>
     <button id="btn-floating-tab-toggle" type="button"
             class="ml-auto px-4 py-2.5 rounded-full text-xs font-extrabold bg-[#00529b] hover:bg-[#0066b2] text-white border-2 border-[#ffd100] shadow-xl flex items-center gap-2 transition">
@@ -2386,6 +2393,175 @@
     </div>
   </main>
 
+  <!-- ========================================================================= -->
+  <!-- VIEW 7: INPUT & EVALUASI TEGANGAN INDUKSI (VAB, VAC, VBC, VAN, VBN, VCN)  -->
+  <!-- ========================================================================= -->
+  <main id="view-induksi" class="hidden max-w-[1600px] mx-auto px-4 lg:px-6 pt-5 space-y-5">
+
+    <!-- Sub-tab Bar & Header -->
+    <section class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded bg-[#00529b] text-white">TAB 7 • TEGANGAN INDUKSI</span>
+          <h2 class="text-base lg:text-lg font-extrabold text-white">Input &amp; Evaluasi Tegangan Induksi (kV &amp; Sudut °)</h2>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">Pencatatan &amp; perbandingan tegangan induksi fasa-fasa (VAB, VAC, VBC) dan fasa-netral (VAN, VBN, VCN) per Bay / Gardu Induk.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="ind-subtab-btn-eval" type="button" onclick="switchIndSubTab('eval')"
+                class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00529b] text-white shadow transition">
+          📊 Evaluasi
+        </button>
+        <button id="ind-subtab-btn-data" type="button" onclick="switchIndSubTab('data')"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-1.5">
+          <span>📋 Data</span>
+          <span id="ind-data-count-pill" class="px-1.5 py-0.5 text-[10px] rounded-full bg-teal-500/20 text-teal-300 font-bold">0</span>
+        </button>
+        <button id="ind-btn-open-add" type="button" onclick="openIndModal()"
+                class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition flex items-center gap-1.5">
+          <span>➕</span><span>Tambah Data</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SUB-TAB 1: EVALUASI (EVALUASI 1 vs EVALUASI 2) -->
+    <div id="ind-subtab-eval" class="space-y-5">
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- EVALUASI 1 -->
+        <div class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-extrabold text-sky-400 uppercase">Evaluasi 1 (Data Acuan)</h3>
+            <div class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-[10px] font-bold">
+              <button id="ind-e1-mode-data" type="button" onclick="setIndEvalMode(1, 'data')" class="px-2.5 py-0.5 bg-[#00529b] text-white">Dari Data</button>
+              <button id="ind-e1-mode-manual" type="button" onclick="setIndEvalMode(1, 'manual')" class="px-2.5 py-0.5 bg-slate-700 text-white">Manual</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Gardu Induk</label>
+              <select id="ind-e1-gi" onchange="onIndEvalGiChange(1)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+                <option value="">— Pilih GI —</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Bay / Penghantar</label>
+              <select id="ind-e1-bay" onchange="onIndEvalBayChange(1)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+                <option value="">— Pilih Bay —</option>
+              </select>
+            </div>
+          </div>
+          <div id="ind-e1-rec-wrap">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Pilih Pengukuran 1</label>
+            <select id="ind-e1-rec" onchange="renderIndEvalComparison()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+              <option value="">— Pilih Pengukuran —</option>
+            </select>
+          </div>
+          <p id="ind-e1-manual-note" style="display:none;" class="text-[11px] text-amber-400 font-semibold">Mode manual — isi nilai langsung di tabel evaluasi di bawah.</p>
+        </div>
+
+        <!-- EVALUASI 2 -->
+        <div class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h3 class="text-sm font-extrabold text-amber-400 uppercase">Evaluasi 2 (Pembanding)</h3>
+            <div class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-[10px] font-bold">
+              <button id="ind-e2-mode-data" type="button" onclick="setIndEvalMode(2, 'data')" class="px-2.5 py-0.5 bg-[#00529b] text-white">Dari Data</button>
+              <button id="ind-e2-mode-manual" type="button" onclick="setIndEvalMode(2, 'manual')" class="px-2.5 py-0.5 bg-slate-700 text-white">Manual</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Gardu Induk</label>
+              <select id="ind-e2-gi" onchange="onIndEvalGiChange(2)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+                <option value="">— Pilih GI —</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Bay / Penghantar</label>
+              <select id="ind-e2-bay" onchange="onIndEvalBayChange(2)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+                <option value="">— Pilih Bay —</option>
+              </select>
+            </div>
+          </div>
+          <div id="ind-e2-rec-wrap">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Pilih Pengukuran 2</label>
+            <select id="ind-e2-rec" onchange="renderIndEvalComparison()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none">
+              <option value="">— Pilih Pengukuran —</option>
+            </select>
+          </div>
+          <p id="ind-e2-manual-note" style="display:none;" class="text-[11px] text-amber-400 font-semibold">Mode manual — isi nilai langsung di tabel evaluasi di bawah.</p>
+        </div>
+      </section>
+
+      <!-- Tabel Perbandingan & Grafik -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 lg:p-5 shadow-xl">
+          <h3 class="text-sm font-extrabold text-white pb-3 mb-3 border-b border-slate-800">📐 Tabel Perbandingan Tegangan &amp; Sudut Induksi</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-900 text-slate-300 uppercase font-bold border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-3">Parameter</th>
+                  <th class="py-2 px-3 text-right text-sky-400">Eval 1 (kV)</th>
+                  <th class="py-2 px-3 text-right text-sky-300">Sudut 1 (°)</th>
+                  <th class="py-2 px-3 text-right text-amber-400">Eval 2 (kV)</th>
+                  <th class="py-2 px-3 text-right text-amber-300">Sudut 2 (°)</th>
+                  <th class="py-2 px-3 text-right">Selisih (Δ kV)</th>
+                </tr>
+              </thead>
+              <tbody id="ind-eval-tbody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 lg:p-5 shadow-xl">
+          <h3 class="text-sm font-extrabold text-white pb-3 mb-3 border-b border-slate-800">📊 Grafik Perbandingan Tegangan Induksi (kV)</h3>
+          <div style="height: 290px;"><canvas id="chart-induksi-eval"></canvas></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SUB-TAB 2: DATA PENGUKURAN -->
+    <div id="ind-subtab-data" class="hidden space-y-5">
+      <section class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold text-white">📋 Data Pengukuran Tegangan Induksi</h3>
+            <span id="ind-data-summary-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300">0 Record</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ind-data-search" type="text" placeholder="Cari bay, GI, tanggal..." oninput="renderIndDataTable()"
+                   class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none" />
+            <select id="ind-filter-ultg" onchange="renderIndDataTable()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="ALL">Semua ULTG</option>
+            </select>
+            <select id="ind-filter-gi" onchange="renderIndDataTable()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="ALL">Semua Gardu Induk</option>
+            </select>
+            <button type="button" onclick="exportIndCsv()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[540px] rounded-xl border border-slate-800">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="sticky top-0 bg-slate-900 text-slate-300 uppercase font-bold border-b border-slate-800 z-10">
+              <tr>
+                <th class="py-2.5 px-3">No</th>
+                <th class="py-2.5 px-3">ULTG</th>
+                <th class="py-2.5 px-3">Gardu Induk</th>
+                <th class="py-2.5 px-3">Bay</th>
+                <th class="py-2.5 px-3 text-right">kV</th>
+                <th class="py-2.5 px-3">Tanggal</th>
+                <th class="py-2.5 px-3">Keterangan</th>
+                <th class="py-2.5 px-3">VAB / VAC / VBC (kV)</th>
+                <th class="py-2.5 px-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="ind-data-tbody" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
   <script>
     Chart.register(ChartDataLabels);
 
@@ -2524,6 +2700,8 @@
       document.getElementById("view-eval").classList.toggle("hidden", view !== "eval");
       const viewAnalisa = document.getElementById("view-analisa");
       if (viewAnalisa) viewAnalisa.classList.toggle("hidden", view !== "analisa");
+      const viewInduksi = document.getElementById("view-induksi");
+      if (viewInduksi) viewInduksi.classList.toggle("hidden", view !== "induksi");
 
       const btnLds = document.getElementById("main-tab-lds");
       const btnGgn = document.getElementById("main-tab-ggn");
@@ -2531,6 +2709,7 @@
       const btnTanah = document.getElementById("main-tab-tanah");
       const btnEval = document.getElementById("main-tab-eval");
       const btnAnalisa = document.getElementById("main-tab-analisa");
+      const btnInduksi = document.getElementById("main-tab-induksi");
 
       const baseInactive = "main-nav-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center justify-between gap-2 text-left";
       btnLds.className = view === "lds"
@@ -2555,6 +2734,11 @@
           ? "main-nav-tab active-eval w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 flex items-center justify-between gap-2 text-left"
           : baseInactive;
       }
+      if (btnInduksi) {
+        btnInduksi.className = view === "induksi"
+          ? "main-nav-tab active-tanah w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 flex items-center justify-between gap-2 text-left"
+          : baseInactive;
+      }
 
       const labelMap = {
         lds: "1. Analisa Sambaran Petir (LDS)",
@@ -2562,7 +2746,8 @@
         prot: "3. Proteksi Petir Terpasang",
         tanah: "4. Pentanahan (NS, CT Ring & R Soil)",
         eval: "5. Evaluasi Kerawanan Petir",
-        analisa: "6. Analisa Petir (BFO & SF)"
+        analisa: "6. Analisa Petir (BFO & SF)",
+        induksi: "7. Input Tegangan Induksi"
       };
       const activeLabelEl = document.getElementById("active-tab-menu-label");
       if (activeLabelEl && labelMap[view]) activeLabelEl.textContent = labelMap[view];
@@ -2599,6 +2784,10 @@
         sheetLink.href = "https://docs.google.com/spreadsheets/d/17NH2Hb7w2rDdFLSghJygSnGt255S5VWYdLmbvr1Y1RA/edit?gid=2110094299#gid=2110094299";
         sheetLabel.textContent = "Analisa Petir (BFO & SF)";
         if (typeof refreshAnalisaPetirView === "function") refreshAnalisaPetirView();
+      } else if (view === "induksi") {
+        sheetLink.href = "https://docs.google.com/spreadsheets/d/17NH2Hb7w2rDdFLSghJygSnGt255S5VWYdLmbvr1Y1RA/edit?gid=286301078#gid=286301078";
+        sheetLabel.textContent = "Input Tegangan Induksi";
+        if (typeof refreshInduksiView === "function") refreshInduksiView();
       }
     };
 
@@ -8159,7 +8348,452 @@
       loadAnpRecords();
       calculateAnalisaPetir();
     })();
+
+    /* ======================================================================= */
+    /* TAB 7: INPUT & EVALUASI TEGANGAN INDUKSI                                */
+    /* ======================================================================= */
+    const IND_STORAGE_KEY = "lds_teg_induksi_records_v1";
+    const IND_PHASES = ["VAB", "VAC", "VBC", "VAN", "VBN", "VCN"];
+    let chartInduksiEval = null;
+
+    const indState = {
+      subTab: "eval",
+      editId: null,
+      records: [],
+      evalMode: { 1: "data", 2: "data" },
+      manualVals: {
+        1: { VAB: { kv: "", ang: "" }, VAC: { kv: "", ang: "" }, VBC: { kv: "", ang: "" }, VAN: { kv: "", ang: "" }, VBN: { kv: "", ang: "" }, VCN: { kv: "", ang: "" } },
+        2: { VAB: { kv: "", ang: "" }, VAC: { kv: "", ang: "" }, VBC: { kv: "", ang: "" }, VAN: { kv: "", ang: "" }, VBN: { kv: "", ang: "" }, VCN: { kv: "", ang: "" } }
+      }
+    };
+
+    function loadIndRecords() {
+      try {
+        const raw = localStorage.getItem(IND_STORAGE_KEY);
+        indState.records = raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        indState.records = [];
+      }
+      updateIndBadges();
+    }
+
+    function saveIndRecords() {
+      try { localStorage.setItem(IND_STORAGE_KEY, JSON.stringify(indState.records)); } catch (_) {}
+      updateIndBadges();
+    }
+
+    function updateIndBadges() {
+      const n = indState.records.length;
+      const b1 = document.getElementById("badge-nav-induksi");
+      const b2 = document.getElementById("ind-data-count-pill");
+      const b3 = document.getElementById("ind-data-summary-badge");
+      if (b1) b1.textContent = `${n} Data`;
+      if (b2) b2.textContent = String(n);
+      if (b3) b3.textContent = `${fmtNum(n)} Record`;
+    }
+
+    window.switchIndSubTab = function(sub) {
+      indState.subTab = sub;
+      document.getElementById("ind-subtab-eval")?.classList.toggle("hidden", sub !== "eval");
+      document.getElementById("ind-subtab-data")?.classList.toggle("hidden", sub !== "data");
+      const bE = document.getElementById("ind-subtab-btn-eval");
+      const bD = document.getElementById("ind-subtab-btn-data");
+      if (bE && bD) {
+        bE.className = sub === "eval"
+          ? "px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00529b] text-white shadow transition"
+          : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition";
+        bD.className = sub === "data"
+          ? "px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00529b] text-white shadow transition flex items-center gap-1.5"
+          : "px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition flex items-center gap-1.5";
+      }
+      if (sub === "data") renderIndDataTable();
+      else renderIndEvalComparison();
+    };
+
+    window.setIndEvalMode = function(slot, mode) {
+      indState.evalMode[slot] = mode;
+      const recWrap = document.getElementById(`ind-e${slot}-rec-wrap`);
+      const noteEl = document.getElementById(`ind-e${slot}-manual-note`);
+      if (recWrap) recWrap.style.display = mode === "data" ? "block" : "none";
+      if (noteEl) noteEl.style.display = mode === "manual" ? "block" : "none";
+      const bd = document.getElementById(`ind-e${slot}-mode-data`);
+      const bm = document.getElementById(`ind-e${slot}-mode-manual`);
+      if (bd && bm) {
+        bd.className = mode === "data" ? "px-2.5 py-0.5 bg-[#00529b] text-white" : "px-2.5 py-0.5 bg-slate-700 text-white";
+        bm.className = mode === "manual" ? "px-2.5 py-0.5 bg-[#00529b] text-white" : "px-2.5 py-0.5 bg-slate-700 text-white";
+      }
+      renderIndEvalComparison();
+    };
+
+    function populateIndFilters() {
+      const ultgs = Array.from(new Set([
+        "ULTG KERAMASAN", "ULTG BOOM BARU", "ULTG PRABUMULIH", "ULTG BORANG", "ULTG BETUNG", "ULTG BANGKA", "ULTG BELITUNG",
+        ...indState.records.map(r => r.ultg).filter(Boolean)
+      ])).sort();
+      const gis = Array.from(new Set(indState.records.map(r => r.gi).filter(Boolean))).sort();
+
+      const selU = document.getElementById("ind-filter-ultg");
+      if (selU) {
+        const prev = selU.value;
+        selU.innerHTML = `<option value="ALL">Semua ULTG</option>` + ultgs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
+        selU.value = ultgs.includes(prev) ? prev : "ALL";
+      }
+      const selG = document.getElementById("ind-filter-gi");
+      if (selG) {
+        const prev = selG.value;
+        selG.innerHTML = `<option value="ALL">Semua Gardu Induk</option>` + gis.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+        selG.value = gis.includes(prev) ? prev : "ALL";
+      }
+      [1, 2].forEach(slot => {
+        const eGi = document.getElementById(`ind-e${slot}-gi`);
+        if (eGi) {
+          const prev = eGi.value;
+          eGi.innerHTML = `<option value="">— Pilih GI —</option>` + gis.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+          if (gis.includes(prev)) eGi.value = prev;
+        }
+      });
+    }
+
+    window.onIndEvalGiChange = function(slot) {
+      const gi = document.getElementById(`ind-e${slot}-gi`)?.value || "";
+      const bays = Array.from(new Set(indState.records.filter(r => !gi || r.gi === gi).map(r => r.bay).filter(Boolean))).sort();
+      const selB = document.getElementById(`ind-e${slot}-bay`);
+      if (selB) {
+        selB.innerHTML = `<option value="">— Pilih Bay —</option>` + bays.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
+      }
+      onIndEvalBayChange(slot);
+    };
+
+    window.onIndEvalBayChange = function(slot) {
+      const gi = document.getElementById(`ind-e${slot}-gi`)?.value || "";
+      const bay = document.getElementById(`ind-e${slot}-bay`)?.value || "";
+      const matches = indState.records.filter(r => (!gi || r.gi === gi) && (!bay || r.bay === bay));
+      const selR = document.getElementById(`ind-e${slot}-rec`);
+      if (selR) {
+        selR.innerHTML = `<option value="">— Pilih Pengukuran —</option>` + matches.map(r => `<option value="${r.id}">${escapeHtml(r.tanggal)} • ${escapeHtml(r.bay)} (${r.kv} kV)</option>`).join("");
+        if (matches.length > 0 && !selR.value) selR.value = matches[0].id;
+      }
+      renderIndEvalComparison();
+    };
+
+    window.onIndManualInput = function(slot, ph, field, val) {
+      indState.manualVals[slot][ph][field] = val;
+      renderIndEvalChartOnly();
+    };
+
+    function getIndEvalValues(slot) {
+      if (indState.evalMode[slot] === "manual") {
+        return indState.manualVals[slot];
+      }
+      const id = document.getElementById(`ind-e${slot}-rec`)?.value;
+      const rec = indState.records.find(r => r.id === id);
+      const out = {};
+      IND_PHASES.forEach(ph => {
+        out[ph] = rec?.phases?.[ph] || { kv: "", ang: "" };
+      });
+      return out;
+    }
+
+    window.renderIndEvalComparison = function() {
+      const v1 = getIndEvalValues(1);
+      const v2 = getIndEvalValues(2);
+      const tbody = document.getElementById("ind-eval-tbody");
+      if (tbody) {
+        tbody.innerHTML = IND_PHASES.map(ph => {
+          const k1 = parseFloat(v1[ph]?.kv), a1 = parseFloat(v1[ph]?.ang);
+          const k2 = parseFloat(v2[ph]?.kv), a2 = parseFloat(v2[ph]?.ang);
+          const diff = (!isNaN(k1) && !isNaN(k2)) ? (k2 - k1).toFixed(3) : "-";
+          const c1 = indState.evalMode[1] === "manual"
+            ? `<input type="number" step="0.001" value="${escapeHtml(v1[ph]?.kv ?? "")}" oninput="onIndManualInput(1,'${ph}','kv',this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right text-xs text-white" />`
+            : `<span class="font-bold text-sky-300">${isNaN(k1) ? "-" : k1.toFixed(3)}</span>`;
+          const s1 = indState.evalMode[1] === "manual"
+            ? `<input type="number" step="0.01" value="${escapeHtml(v1[ph]?.ang ?? "")}" oninput="onIndManualInput(1,'${ph}','ang',this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right text-xs text-white" />`
+            : `<span>${isNaN(a1) ? "-" : a1.toFixed(2) + "°"}</span>`;
+          const c2 = indState.evalMode[2] === "manual"
+            ? `<input type="number" step="0.001" value="${escapeHtml(v2[ph]?.kv ?? "")}" oninput="onIndManualInput(2,'${ph}','kv',this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right text-xs text-white" />`
+            : `<span class="font-bold text-amber-300">${isNaN(k2) ? "-" : k2.toFixed(3)}</span>`;
+          const s2 = indState.evalMode[2] === "manual"
+            ? `<input type="number" step="0.01" value="${escapeHtml(v2[ph]?.ang ?? "")}" oninput="onIndManualInput(2,'${ph}','ang',this.value)" class="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-right text-xs text-white" />`
+            : `<span>${isNaN(a2) ? "-" : a2.toFixed(2) + "°"}</span>`;
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2 px-3 font-extrabold">${ph}</td>
+              <td class="py-2 px-3 text-right">${c1}</td>
+              <td class="py-2 px-3 text-right">${s1}</td>
+              <td class="py-2 px-3 text-right">${c2}</td>
+              <td class="py-2 px-3 text-right">${s2}</td>
+              <td class="py-2 px-3 text-right font-bold ${diff !== "-" && parseFloat(diff) > 0 ? "text-rose-400" : "text-emerald-400"}">${diff}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+      renderIndEvalChartOnly();
+    };
+
+    function renderIndEvalChartOnly() {
+      const v1 = getIndEvalValues(1);
+      const v2 = getIndEvalValues(2);
+      const ctx = document.getElementById("chart-induksi-eval")?.getContext("2d");
+      if (!ctx) return;
+      if (chartInduksiEval) chartInduksiEval.destroy();
+      chartInduksiEval = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: IND_PHASES,
+          datasets: [
+            { label: "Evaluasi 1 (kV)", data: IND_PHASES.map(p => parseFloat(v1[p]?.kv) || 0), backgroundColor: "#0ea5e9" },
+            { label: "Evaluasi 2 (kV)", data: IND_PHASES.map(p => parseFloat(v2[p]?.kv) || 0), backgroundColor: "#f59e0b" }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: "#cbd5e1", font: { weight: "bold" } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.12)" } }
+          },
+          plugins: { legend: { labels: { color: "#e2e8f0" } }, datalabels: { display: false } }
+        }
+      });
+    }
+
+    window.openIndModal = function(editId = null) {
+      indState.editId = editId;
+      const modal = document.getElementById("ind-modal");
+      const title = document.getElementById("ind-modal-title");
+      const btnSave = document.getElementById("ind-modal-save-btn");
+      const rec = editId ? indState.records.find(r => r.id === editId) : null;
+      if (title) title.textContent = rec ? "Edit Pengukuran Tegangan Induksi" : "Tambah Pengukuran Tegangan Induksi";
+      if (btnSave) btnSave.textContent = rec ? "Perbarui" : "Simpan";
+
+      document.getElementById("ind-m-ultg").value = rec?.ultg || "ULTG KERAMASAN";
+      document.getElementById("ind-m-gi").value = rec?.gi || "";
+      document.getElementById("ind-m-bay").value = rec?.bay || "";
+      document.getElementById("ind-m-kv").value = rec?.kv || "150";
+      document.getElementById("ind-m-tgl").value = rec?.tanggal || new Date().toISOString().slice(0, 10);
+      document.getElementById("ind-m-ket").value = rec?.ket || "";
+      IND_PHASES.forEach(ph => {
+        document.getElementById(`ind-m-${ph}-kv`).value = rec?.phases?.[ph]?.kv ?? "";
+        document.getElementById(`ind-m-${ph}-ang`).value = rec?.phases?.[ph]?.ang ?? "";
+      });
+      if (modal) modal.classList.remove("hidden");
+    };
+
+    window.closeIndModal = function() {
+      document.getElementById("ind-modal")?.classList.add("hidden");
+    };
+
+    window.saveIndRecord = function() {
+      const gi = (document.getElementById("ind-m-gi")?.value || "").trim();
+      const bay = (document.getElementById("ind-m-bay")?.value || "").trim();
+      if (!gi || !bay) { alert("Gardu Induk dan Bay wajib diisi."); return; }
+      const phases = {};
+      IND_PHASES.forEach(ph => {
+        phases[ph] = {
+          kv: document.getElementById(`ind-m-${ph}-kv`)?.value || "",
+          ang: document.getElementById(`ind-m-${ph}-ang`)?.value || ""
+        };
+      });
+      const item = {
+        id: indState.editId || ("ind_" + Date.now()),
+        ultg: (document.getElementById("ind-m-ultg")?.value || "").trim() || "-",
+        gi, bay,
+        kv: document.getElementById("ind-m-kv")?.value || "150",
+        tanggal: document.getElementById("ind-m-tgl")?.value || new Date().toISOString().slice(0, 10),
+        ket: (document.getElementById("ind-m-ket")?.value || "").trim() || "-",
+        phases
+      };
+      if (indState.editId) {
+        const idx = indState.records.findIndex(r => r.id === indState.editId);
+        if (idx !== -1) indState.records[idx] = item;
+      } else {
+        indState.records.unshift(item);
+      }
+      saveIndRecords();
+      populateIndFilters();
+      closeIndModal();
+      renderIndDataTable();
+      renderIndEvalComparison();
+    };
+
+    window.deleteIndRecord = function(id) {
+      indState.records = indState.records.filter(r => r.id !== id);
+      saveIndRecords();
+      populateIndFilters();
+      renderIndDataTable();
+      renderIndEvalComparison();
+    };
+
+    window.renderIndDataTable = function() {
+      const q = (document.getElementById("ind-data-search")?.value || "").toLowerCase().trim();
+      const u = document.getElementById("ind-filter-ultg")?.value || "ALL";
+      const g = document.getElementById("ind-filter-gi")?.value || "ALL";
+      const list = indState.records.filter(r => {
+        if (u !== "ALL" && r.ultg !== u) return false;
+        if (g !== "ALL" && r.gi !== g) return false;
+        if (q && !`${r.ultg} ${r.gi} ${r.bay} ${r.tanggal} ${r.ket}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const tbody = document.getElementById("ind-data-tbody");
+      if (!tbody) return;
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada data pengukuran tegangan induksi. Klik <strong>➕ Tambah Data</strong> untuk mulai input.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((r, idx) => {
+        const vStr = ["VAB", "VAC", "VBC"].map(p => r.phases?.[p]?.kv || "-").join(" / ");
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-3 text-slate-400">${idx + 1}</td>
+            <td class="py-2 px-3">${escapeHtml(r.ultg)}</td>
+            <td class="py-2 px-3 font-bold">${escapeHtml(r.gi)}</td>
+            <td class="py-2 px-3 font-semibold text-sky-300">${escapeHtml(r.bay)}</td>
+            <td class="py-2 px-3 text-right">${r.kv} kV</td>
+            <td class="py-2 px-3">${escapeHtml(r.tanggal)}</td>
+            <td class="py-2 px-3 max-w-[240px] truncate" title="${escapeHtml(r.ket)}">${escapeHtml(r.ket)}</td>
+            <td class="py-2 px-3 font-mono font-bold text-amber-300">${escapeHtml(vStr)}</td>
+            <td class="py-2 px-3 text-center">
+              <div class="inline-flex gap-1">
+                <button type="button" onclick="openIndModal('${r.id}')" class="px-2 py-1 rounded bg-sky-600/20 text-sky-300 hover:bg-sky-600 hover:text-white font-bold">Edit</button>
+                <button type="button" onclick="deleteIndRecord('${r.id}')" class="px-2 py-1 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white font-bold">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    window.exportIndCsv = function() {
+      if (!indState.records.length) return;
+      const headers = ["No", "ULTG", "Gardu Induk", "Bay", "kV", "Tanggal", "Keterangan", "VAB (kV)", "Sudut VAB", "VAC (kV)", "Sudut VAC", "VBC (kV)", "Sudut VBC", "VAN (kV)", "Sudut VAN", "VBN (kV)", "Sudut VBN", "VCN (kV)", "Sudut VCN"];
+      const rows = indState.records.map((r, idx) => [
+        idx + 1, r.ultg, r.gi, r.bay, r.kv, r.tanggal, r.ket,
+        ...IND_PHASES.flatMap(p => [r.phases?.[p]?.kv ?? "", r.phases?.[p]?.ang ?? ""])
+      ]);
+      const csv = [headers, ...rows].map(row => row.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Tegangan_Induksi_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    };
+
+    window.refreshInduksiView = function() {
+      populateIndFilters();
+      renderIndEvalComparison();
+      if (indState.subTab === "data") renderIndDataTable();
+    };
+
+    (function initInduksiTab() {
+      loadIndRecords();
+      populateIndFilters();
+      renderIndEvalComparison();
+    })();
   </script>
+
+  <!-- MODAL TAMBAH / EDIT PENGUKURAN TEGANGAN INDUKSI (TAB 7) -->
+  <div id="ind-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-[#00529b] text-white">
+        <div id="ind-modal-title" class="font-extrabold text-sm">Tambah Pengukuran Tegangan Induksi</div>
+        <button type="button" onclick="closeIndModal()" class="text-white/80 hover:text-white font-bold text-lg leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-4 overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">ULTG</label>
+            <select id="ind-m-ultg" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="ULTG KERAMASAN">ULTG KERAMASAN</option>
+              <option value="ULTG BOOM BARU">ULTG BOOM BARU</option>
+              <option value="ULTG PRABUMULIH">ULTG PRABUMULIH</option>
+              <option value="ULTG BORANG">ULTG BORANG</option>
+              <option value="ULTG BETUNG">ULTG BETUNG</option>
+              <option value="ULTG BANGKA">ULTG BANGKA</option>
+              <option value="ULTG BELITUNG">ULTG BELITUNG</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Gardu Induk *</label>
+            <input id="ind-m-gi" type="text" placeholder="Contoh: GI 150kV KERAMASAN" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Bay *</label>
+            <input id="ind-m-bay" type="text" placeholder="Contoh: BAY BUKIT ASAM 1" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tegangan (kV)</label>
+            <select id="ind-m-kv" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="70">70 kV</option>
+              <option value="150" selected>150 kV</option>
+              <option value="275">275 kV</option>
+              <option value="500">500 kV</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tanggal</label>
+            <input id="ind-m-tgl" type="date" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-extrabold uppercase text-sky-400 mb-2">Tegangan &amp; Sudut Phasa</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-amber-300">VAB</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VAB-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VAB-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-amber-300">VAC</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VAC-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VAC-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-amber-300">VBC</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VBC-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VBC-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-sky-300">VAN</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VAN-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VAN-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-sky-300">VBN</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VBN-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VBN-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div class="font-extrabold text-sky-300">VCN</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ind-m-VCN-kv" type="number" step="0.001" placeholder="kV" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+                <input id="ind-m-VCN-ang" type="number" step="0.01" placeholder="Sudut (°)" class="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Keterangan</label>
+          <textarea id="ind-m-ket" rows="2" placeholder="Catatan pengukuran / commissioning..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeIndModal()" class="px-4 py-2 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">Batal</button>
+          <button id="ind-modal-save-btn" type="button" onclick="saveIndRecord()" class="px-5 py-2 rounded-xl font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL PRATINJAU WA TAB 6 (ANALISA PETIR BFO & SF) -->
   <div id="anp-wa-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
