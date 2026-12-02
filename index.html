@@ -2942,15 +2942,24 @@
         const mdg_k = cell(r, 17), mdg_t = cell(r, 18);
         const tla1_k = cell(r, 28), tla1_ph = cell(r, 29), tla1_t = cell(r, 31);
         const tla2_k = cell(r, 32), tla2_ph = cell(r, 33), tla2_t = cell(r, 35);
+        const invalidToks = new Set(["", "#N/A", "#REF!", "#VALUE!", "#NAME?", "TIDAK TERPASANG", "BELUM TERENCANA", "-"]);
         const cleanList = [];
+        const cleanContracts = [];
         [[36,37,"<2023"],[39,40,"2023"],[42,43,"2024"],[45,46,"2025"],[48,49,"2026"]].forEach(([ckIdx, ctIdx, lbl]) => {
-          const ck = cell(r, ckIdx), ct = cell(r, ctIdx);
-          if (ck || ct) cleanList.push(ck && ct ? `${ck} (${ct})` : (ck || ct || lbl));
+          let ck = cell(r, ckIdx), ct = cell(r, ctIdx);
+          if (invalidToks.has(ck.toUpperCase())) ck = "";
+          if (invalidToks.has(ct.toUpperCase())) ct = "";
+          if (ck || ct) {
+            cleanList.push(ck && ct ? `${ck} (${ct})` : (ck || ct || lbl));
+            if (ck) cleanContracts.push(ck);
+          }
         });
         let kendala = "";
         if (!mrg_k && mrg_t) kendala = `MRG: ${mrg_t}`;
         else if (!mggs_k && mggs_t) kendala = `MGGS: ${mggs_t}`;
-        const k_list = Array.from(new Set([mrg_k, mggs_k, dgs_k, igsw_k, mdg_k, tla1_k, tla2_k].filter(Boolean)));
+        const k_list = Array.from(new Set([mrg_k, mggs_k, dgs_k, igsw_k, mdg_k, tla1_k, tla2_k, ...cleanContracts].filter(x => x && !invalidToks.has(x.toUpperCase()))));
+        const rcleanContracts = [[75,76],[78,79],[81,82]].map(([ck]) => cell(r, ck)).filter(x => x && !invalidToks.has(x.toUpperCase()));
+        const rk_list = Array.from(new Set([cell(r,51), cell(r,53), cell(r,55), cell(r,57), cell(r,59), cell(r,61), cell(r,64), cell(r,67), cell(r,71), ...rcleanContracts].filter(x => x && !invalidToks.has(x.toUpperCase()))));
         protRecords.push({
           r: i + 1, u: ultg, i: induk, n: tower,
           mrg: mrg_k ? 1 : 0, mrg_i: mrg_k && mrg_t ? `${mrg_k} (${mrg_t})` : mrg_k,
@@ -2985,7 +2994,7 @@
             if (k && !["TIDAK TERPASANG","BELUM TERENCANA"].includes(k.toUpperCase())) return t ? `${k} (${t})` : k;
             return "";
           }).filter(Boolean).join(", "),
-          kdl: kendala, k_list
+          kdl: kendala, k_list, rk_list
         });
       }
 
@@ -4558,11 +4567,17 @@
     let currentProtFiltered = [];
 
     function refreshProtView() {
+      const typeInfoMap = { mrg: "mrg_i", mggs: "mggs_i", dgs: "dgs_i", igsw: "igsw_i", mdg: "mdg_i", tla: "tla_i", cln: "cln_i" };
       const filtered = allProtRecords.filter(r => {
         if (protState.ultg !== "ALL" && r.u !== protState.ultg) return false;
         if (protState.induk !== "ALL" && r.i !== protState.induk) return false;
         if (protState.type !== "ALL" && !r[protState.type]) return false;
-        if (protState.contract !== "ALL" && !(r.k_list || []).includes(protState.contract)) return false;
+        if (protState.contract !== "ALL") {
+          const inKList = (r.k_list || []).includes(protState.contract) || (r.cln_i && String(r.cln_i).includes(protState.contract));
+          if (!inKList) return false;
+          const tField = typeInfoMap[protState.type];
+          if (tField && !String(r[tField] || "").includes(protState.contract)) return false;
+        }
         return true;
       });
       currentProtFiltered = filtered;
