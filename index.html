@@ -1779,6 +1779,18 @@
             <span class="absolute left-2.5 top-2 text-slate-500 text-xs">🔍</span>
           </div>
           <div class="flex items-center gap-1.5 text-xs text-slate-400">
+            <span>Urutkan:</span>
+            <select id="tanah-sort" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+              <option value="default" selected>Default (No Tower)</option>
+              <option value="acuan_desc">Pentanahan Tertinggi (CT Ring → NS)</option>
+              <option value="ct_r_desc">R Paralel CT Tertinggi</option>
+              <option value="ct_desc">CT Ring Max Tertinggi</option>
+              <option value="ns_desc">Nilai NS Tertinggi</option>
+              <option value="pe_desc">R-Soil Pe Tertinggi</option>
+              <option value="acuan_asc">Pentanahan Terendah</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-400">
             <span>Tampilkan:</span>
             <select id="tanah-limit" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500">
               <option value="25">25</option>
@@ -5291,6 +5303,37 @@
     tanahState.ctEval = "ALL";
     tanahState.rSoilUkur = "ALL";
     tanahState.tableQuick = "ALL";
+    tanahState.sort = "default";
+
+    function getTanahAcuanValue(r) {
+      if (r.ct_r !== null && r.ct_r !== undefined && !isNaN(Number(r.ct_r))) return Number(r.ct_r);
+      if (r.ns !== null && r.ns !== undefined && !isNaN(Number(r.ns))) return Number(r.ns);
+      return null;
+    }
+
+    function sortTanahRecords(list) {
+      const mode = tanahState.sort || "default";
+      if (mode === "default") return list;
+      const arr = list.slice();
+      const getVal = (r) => {
+        if (mode === "acuan_desc" || mode === "acuan_asc") return getTanahAcuanValue(r);
+        if (mode === "ct_r_desc") return (r.ct_r !== null && r.ct_r !== undefined) ? Number(r.ct_r) : null;
+        if (mode === "ct_desc") return (r.ct !== null && r.ct !== undefined) ? Number(r.ct) : null;
+        if (mode === "ns_desc") return (r.ns !== null && r.ns !== undefined) ? Number(r.ns) : null;
+        if (mode === "pe_desc") return (r.pe !== null && r.pe !== undefined && Number(r.pe) > 0) ? Number(r.pe) : null;
+        return null;
+      };
+      const isAsc = mode === "acuan_asc";
+      arr.sort((a, b) => {
+        const va = getVal(a);
+        const vb = getVal(b);
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        return isAsc ? (va - vb) : (vb - va);
+      });
+      return arr;
+    }
 
     function populateTanahFilters() {
       const selUltg = document.getElementById("tanah-ultg");
@@ -5780,7 +5823,8 @@
     function renderTanahTable(filtered) {
       const tbody = document.getElementById("tanah-tbody");
       if (!tbody) return;
-      const total = filtered.length;
+      const sorted = sortTanahRecords(filtered);
+      const total = sorted.length;
       const limitVal = tanahState.limit;
       const limit = limitVal === "ALL" ? total : parseInt(limitVal, 10);
 
@@ -5790,7 +5834,7 @@
 
       const startIdx = limitVal === "ALL" ? 0 : (tanahState.page - 1) * limit;
       const endIdx = limitVal === "ALL" ? total : Math.min(startIdx + limit, total);
-      const pageItems = filtered.slice(startIdx, endIdx);
+      const pageItems = sorted.slice(startIdx, endIdx);
 
       // Pagination info & buttons
       document.getElementById("tanah-pagination-info").textContent =
@@ -5896,7 +5940,7 @@
     }
 
     function exportTanahCsv() {
-      const filtered = getFilteredTanahRecords();
+      const filtered = sortTanahRecords(getFilteredTanahRecords());
       if (!filtered.length) {
         alert("Tidak ada data untuk diekspor.");
         return;
@@ -6006,6 +6050,7 @@
       tanahState.rSoilUkur = "ALL";
       tanahState.rSoil = "ALL";
       tanahState.tableQuick = "ALL";
+      tanahState.sort = "default";
       tanahState.search = "";
       tanahState.page = 1;
       document.querySelectorAll(".tanah-quick-btn").forEach(b => {
@@ -6020,6 +6065,7 @@
       document.getElementById("tanah-rsoil-ukur").value = "ALL";
       document.getElementById("tanah-rsoil").value = "ALL";
       document.getElementById("tanah-search").value = "";
+      if (document.getElementById("tanah-sort")) document.getElementById("tanah-sort").value = "default";
       populateTanahFilters();
       refreshTanahView();
     });
@@ -6027,6 +6073,11 @@
       tanahState.search = e.target.value;
       tanahState.page = 1;
       refreshTanahView();
+    });
+    document.getElementById("tanah-sort")?.addEventListener("change", (e) => {
+      tanahState.sort = e.target.value;
+      tanahState.page = 1;
+      renderTanahTable(getFilteredTanahRecords());
     });
     document.getElementById("tanah-limit").addEventListener("change", (e) => {
       tanahState.limit = e.target.value;
