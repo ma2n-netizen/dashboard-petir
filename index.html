@@ -9064,9 +9064,46 @@
       const lm = rec.lineMode || (rec.line === "2 Line" ? "LINE 1 DAN 2" : (rec.line === "Line 2" ? "LINE 2" : "LINE 1"));
       setAnpLineMode(lm);
       resetAnpTemuan();
-      if (rec.temuanL1 && rec.temuanL1 !== "-") setVal("anp-l1-ket", rec.temuanL1);
-      else if (rec.temuanText && rec.temuanText !== "-") setVal("anp-l1-ket", rec.temuanText);
-      if (rec.temuanL2 && rec.temuanL2 !== "-") setVal("anp-l2-ket", rec.temuanL2);
+
+      const applyTemuanFields = (prefix, raw) => {
+        if (!raw || raw === "-") return;
+        const cleaned = String(raw).replace(/^\s*(?:LINE\s*[12]|L[12])\s*:\s*/i, "").trim();
+        const parts = cleaned.split(/\s*•\s*/).map(s => s.trim()).filter(Boolean);
+        let fasa = "", alat = "", kondisi = "", sisi = "";
+        const rest = [];
+        for (const p of parts) {
+          const u = p.toUpperCase();
+          if (!fasa && /^(?:FASA\s+)?(ATAS|TENGAH|BAWAH)$/.test(u)) {
+            fasa = u.replace(/^FASA\s+/, "");
+          } else if (!alat && (u.includes("ARCHING HORN") || u === "ISOLATOR" || u === "INSULATOR" || u === "DGS" || u === "LAIN2")) {
+            if (u.includes("ARCHING HORN")) alat = "ARCHING HORN";
+            else if (u === "ISOLATOR" || u === "INSULATOR") alat = "ISOLATOR";
+            else alat = u;
+          } else if (!kondisi && (u.includes("FLASH") || u.includes("PECAH"))) {
+            kondisi = u.includes("PECAH") ? "PECAH" : "FLASH";
+          } else if (!sisi && /^(?:SISI\s+)?(COLD|HOT|LAIN2)$/.test(u)) {
+            sisi = u.replace(/^SISI\s+/, "");
+          } else {
+            rest.push(p);
+          }
+        }
+        if (fasa) setVal(`anp-${prefix}-fasa`, fasa);
+        if (alat) setVal(`anp-${prefix}-alat`, alat);
+        if (kondisi) setVal(`anp-${prefix}-kondisi`, kondisi);
+        if (sisi) setVal(`anp-${prefix}-sisi`, sisi);
+        if (rest.length) setVal(`anp-${prefix}-ket`, rest.join(" • "));
+      };
+
+      const rawL1 = (rec.temuanL1 && rec.temuanL1 !== "-") ? rec.temuanL1 : "";
+      const rawL2 = (rec.temuanL2 && rec.temuanL2 !== "-") ? rec.temuanL2 : "";
+      if (lm === "LINE 1 DAN 2") {
+        applyTemuanFields("l1", rawL1);
+        applyTemuanFields("l2", rawL2);
+      } else if (lm === "LINE 2") {
+        applyTemuanFields("l1", rawL2 || rawL1 || rec.temuanText);
+      } else {
+        applyTemuanFields("l1", rawL1 || rec.temuanText);
+      }
 
       switchAnpSubTab("analisa");
       calculateAnalisaPetir();
