@@ -9001,6 +9001,7 @@
             <td class="py-2 px-3 max-w-[260px] truncate" title="${escapeHtml(r.temuanText || "-")}">${escapeHtml(r.temuanText || "-")}</td>
             <td class="py-2 px-3 text-center">
               <div class="inline-flex items-center gap-1">
+                <button type="button" onclick='viewAnpRecord("${r.id}")' class="px-2 py-1 rounded bg-sky-600/20 text-sky-300 hover:bg-sky-600 hover:text-white font-bold" title="Buka & simulasikan data ini di Tab Analisa">👁️ View</button>
                 <button type="button" onclick='openAnpWaModal(anpState.records.find(x => x.id === "${r.id}"), { lineMode: "${escapeHtml(r.lineMode || "LINE 1")}", l1: ${JSON.stringify(r.temuanL1 || "-")}, l2: ${JSON.stringify(r.temuanL2 || "-")} })' class="px-2 py-1 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600 hover:text-white font-bold">WA</button>
                 <button type="button" onclick='deleteAnpRecord("${r.id}")' class="px-2 py-1 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white font-bold">Hapus</button>
               </div>
@@ -9008,6 +9009,68 @@
           </tr>
         `;
       }).join("");
+    };
+
+    window.viewAnpRecord = function(id) {
+      const rec = anpState.records.find(x => String(x.id) === String(id));
+      if (!rec) return;
+
+      const elTower = document.getElementById("anp-tower");
+      if (elTower) {
+        const twrLabel = (rec.tower && rec.tower !== "-")
+          ? rec.tower
+          : [rec.penghantar, rec.noTower].filter(v => v && v !== "-").join(" ");
+        elTower.value = twrLabel || "-";
+      }
+
+      const elTgl = document.getElementById("anp-tanggal");
+      if (elTgl && rec.tanggal) {
+        const s = String(rec.tanggal).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) elTgl.value = s.slice(0, 10);
+        else {
+          const mD = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+          if (mD) elTgl.value = `${mD[3]}-${mD[2].padStart(2, "0")}-${mD[1].padStart(2, "0")}`;
+        }
+      }
+
+      const elKv = document.getElementById("anp-tegangan");
+      if (elKv && rec.kv) elKv.value = String(rec.kv);
+
+      const tipeRaw = String(rec.tipeLabel || "").trim();
+      const baseTipe = tipeRaw.split(/\s+/)[0];
+      if (rec.modeTinggi === "Otomatis" && ANP_TOWER_TYPES[baseTipe]) {
+        const selTipe = document.getElementById("anp-tipe-tower");
+        if (selTipe) selTipe.value = baseTipe;
+        setAnpTinggiMode("auto");
+      } else {
+        const mH = tipeRaw.match(/(\d+(?:\.\d+)?)\s*m/i);
+        const hVal = mH ? parseFloat(mH[1]) : (rec.rowsBfo?.[0]?.h ?? 35);
+        const elH = document.getElementById("anp-tinggi-val");
+        if (elH) elH.value = hVal;
+        setAnpTinggiMode("manual");
+      }
+
+      const elSudut = document.getElementById("anp-sudut-val");
+      if (elSudut && rec.sudut !== undefined && rec.sudut !== null) elSudut.value = rec.sudut;
+      setAnpSudutMode("manual");
+
+      const setVal = (eid, val) => { const el = document.getElementById(eid); if (el && val !== undefined && val !== null) el.value = val; };
+      setVal("anp-pentanahan", rec.R);
+      setVal("anp-insulator", rec.ins);
+      setVal("anp-ah", rec.ah);
+      setVal("anp-arus", rec.I);
+      setVal("anp-didt", rec.didt);
+
+      const lm = rec.lineMode || (rec.line === "2 Line" ? "LINE 1 DAN 2" : (rec.line === "Line 2" ? "LINE 2" : "LINE 1"));
+      setAnpLineMode(lm);
+      resetAnpTemuan();
+      if (rec.temuanL1 && rec.temuanL1 !== "-") setVal("anp-l1-ket", rec.temuanL1);
+      else if (rec.temuanText && rec.temuanText !== "-") setVal("anp-l1-ket", rec.temuanText);
+      if (rec.temuanL2 && rec.temuanL2 !== "-") setVal("anp-l2-ket", rec.temuanL2);
+
+      switchAnpSubTab("analisa");
+      calculateAnalisaPetir();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     window.exportAnpCsv = function() {
