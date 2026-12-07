@@ -856,7 +856,7 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1.5">📅 Filter Tahun</label>
           <select id="ggn-year" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-rose-500">
@@ -879,6 +879,21 @@
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">⚡ Filter Penghantar</label>
           <select id="ggn-induk" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500">
             <option value="ALL">Semua Penghantar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5">🛡️ Proteksi Terpasang</label>
+          <select id="ggn-prot" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-emerald-500">
+            <option value="ALL">Semua Proteksi</option>
+            <option value="tla">Terpasang TLA</option>
+            <option value="igsw">Terpasang IGSW</option>
+            <option value="tla_or_igsw">Terpasang TLA / IGSW</option>
+            <option value="mggs">Terpasang MGGS</option>
+            <option value="mrg">Terpasang MRG</option>
+            <option value="dgs">Terpasang DGS</option>
+            <option value="mdg">Terpasang MDG</option>
+            <option value="cln">Pernah Cleaning Isolator</option>
+            <option value="NONE">Belum Terpasang Proteksi</option>
           </select>
         </div>
         <div>
@@ -1074,6 +1089,38 @@
             <div id="inner-chart-ggn-line" style="height: 360px;">
               <canvas id="chart-ggn-line-induk"></canvas>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRAFIK TOWER TERPASANG TLA & IGSW TERDAMPAK GANGGUAN -->
+    <section class="glass-card rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">Grafik 7 • Evaluasi Efektivitas Proteksi</span>
+          <h2 class="text-base font-extrabold text-white mt-1">🛡️ Tower Terpasang TLA &amp; IGSW Terdampak Gangguan Petir</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Menampilkan sebaran tower yang sudah terpasang TLA maupun IGSW namun tercatat terdampak gangguan petir (klik batang penghantar untuk memfilter).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="ggn-badge-tla-impact" class="px-3 py-1.5 rounded-xl font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">TLA Terdampak: 0 Tower (0 Kali)</span>
+          <span id="ggn-badge-igsw-impact" class="px-3 py-1.5 rounded-xl font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">IGSW Terdampak: 0 Tower (0 Kali)</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-xl p-4 border border-slate-800/70 bg-slate-950/30">
+          <h3 class="text-sm font-extrabold text-white mb-1">📊 Tower Terpasang TLA vs IGSW Terdampak per Penghantar</h3>
+          <p class="text-[11px] text-slate-400 mb-3">Frekuensi dampak gangguan pada tower ber-TLA (Merah) dan ber-IGSW (Ungu) tiap penghantar</p>
+          <div style="height: 340px;">
+            <canvas id="chart-ggn-tla-igsw-induk"></canvas>
+          </div>
+        </div>
+        <div class="rounded-xl p-4 border border-slate-800/70 bg-slate-950/30">
+          <h3 class="text-sm font-extrabold text-white mb-1">🗼 Top 15 Tower Terpasang TLA / IGSW Terdampak Gangguan</h3>
+          <p class="text-[11px] text-slate-400 mb-3">Urutan tower ber-TLA / ber-IGSW yang paling sering terdampak gangguan petir (arahkan kursor untuk detail)</p>
+          <div style="height: 340px;">
+            <canvas id="chart-ggn-tla-igsw-towers"></canvas>
           </div>
         </div>
       </div>
@@ -2635,6 +2682,7 @@
       month: "ALL",
       ultg: "ALL",
       induk: "ALL",
+      prot: "ALL",
       mode: "unique",
       search: ""
     };
@@ -3991,18 +4039,88 @@
       ggnState.induk = selInduk.value;
     }
 
+    let ggnProtCacheLen = -1;
+    let ggnProtLookup = new Map();
+    let chartGgnTlaIgswInduk = null;
+    let chartGgnTlaIgswTowers = null;
+
+    function normGgnIndukKey(s) {
+      return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    function ensureGgnProtLookup() {
+      if (ggnProtCacheLen === allProtRecords.length && ggnProtLookup.size > 0) return;
+      ggnProtLookup = new Map();
+      for (const p of allProtRecords) {
+        const m = String(p.n || "").match(/#0*(\d+)/);
+        if (!m) continue;
+        const key = normGgnIndukKey(p.i) + "|" + parseInt(m[1], 10);
+        ggnProtLookup.set(key, p);
+      }
+      ggnProtCacheLen = allProtRecords.length;
+    }
+
+    function getGgnProtRecords(r) {
+      ensureGgnProtLookup();
+      const ni = normGgnIndukKey(r.i);
+      const txt = `${r.nt || ""} ${r.na || ""}`;
+      const nums = new Set();
+      let m;
+      const rx = /#0*(\d+)/g;
+      while ((m = rx.exec(txt)) !== null) nums.add(parseInt(m[1], 10));
+      if (nums.size === 0) {
+        const m2 = String(r.nt || "").trim().match(/^0*(\d+)$/);
+        if (m2) nums.add(parseInt(m2[1], 10));
+      }
+      const res = [];
+      for (const n of nums) {
+        const p = ggnProtLookup.get(ni + "|" + n);
+        if (p) res.push(p);
+      }
+      return res;
+    }
+
+    function matchesGgnProt(r, protFilter) {
+      if (!protFilter || protFilter === "ALL") return true;
+      const prots = getGgnProtRecords(r);
+      if (protFilter === "NONE") {
+        if (prots.length === 0) return true;
+        return prots.every(p => !(p.dgs || p.mrg || p.mggs || p.igsw || p.tla || p.mdg));
+      }
+      if (prots.length === 0) return false;
+      if (protFilter === "tla_or_igsw") {
+        return prots.some(p => p.tla || p.igsw);
+      }
+      return prots.some(p => Boolean(p[protFilter]));
+    }
+
+    const GGN_PROT_LABELS = {
+      ALL: "",
+      tla: "Terpasang TLA",
+      igsw: "Terpasang IGSW",
+      tla_or_igsw: "TLA / IGSW",
+      mggs: "Terpasang MGGS",
+      mrg: "Terpasang MRG",
+      dgs: "Terpasang DGS",
+      mdg: "Terpasang MDG",
+      cln: "Cleaning Isolator",
+      NONE: "Belum Proteksi"
+    };
+
     function refreshGgnView() {
       const filtered = allGgnRecords.filter(r => {
         if (ggnState.year !== "ALL" && String(r.y) !== String(ggnState.year)) return false;
         if (ggnState.month !== "ALL" && String(r.m) !== String(ggnState.month)) return false;
         if (ggnState.ultg !== "ALL" && r.u !== ggnState.ultg) return false;
         if (ggnState.induk !== "ALL" && r.i !== ggnState.induk) return false;
+        if (!matchesGgnProt(r, ggnState.prot)) return false;
         return true;
       });
 
       const yrTxt = ggnState.year === "ALL" ? "Semua Tahun" : `Tahun ${ggnState.year}`;
       const moTxt = ggnState.month === "ALL" ? "Semua Bulan" : `Bulan ${NAMA_BULAN[Number(ggnState.month)]}`;
-      document.getElementById("ggn-filter-badge").textContent = `${yrTxt} • ${moTxt}`;
+      const prTxt = ggnState.prot !== "ALL" ? ` • ${GGN_PROT_LABELS[ggnState.prot] || ggnState.prot}` : "";
+      document.getElementById("ggn-filter-badge").textContent = `${yrTxt} • ${moTxt}${prTxt}`;
 
       const uniqIncidentMap = new Map();
       const indukMap = new Map();
@@ -4206,6 +4324,7 @@
 
       renderGgnMonthlyYearChart();
       renderGgnExtraCharts(filtered);
+      renderGgnTlaIgswCharts(filtered);
       renderGgnTables(filtered);
     }
 
@@ -4236,6 +4355,7 @@
       const baseFiltered = allGgnRecords.filter(r => {
         if (ggnState.ultg !== "ALL" && r.u !== ggnState.ultg) return false;
         if (ggnState.induk !== "ALL" && r.i !== ggnState.induk) return false;
+        if (!matchesGgnProt(r, ggnState.prot)) return false;
         return true;
       });
 
@@ -4467,6 +4587,186 @@
           }
         });
       }
+    }
+
+    function renderGgnTlaIgswCharts(filtered) {
+      const ctxInduk = document.getElementById("chart-ggn-tla-igsw-induk")?.getContext("2d");
+      const ctxTwr = document.getElementById("chart-ggn-tla-igsw-towers")?.getContext("2d");
+      if (!ctxInduk || !ctxTwr) return;
+
+      const isDampak = ggnState.mode === "dampak";
+      const indukMap = new Map();
+      const twrMap = new Map();
+      const tlaUniqueTowers = new Set();
+      const igswUniqueTowers = new Set();
+      let tlaTotalHits = 0;
+      let igswTotalHits = 0;
+
+      for (const r of filtered) {
+        const prots = getGgnProtRecords(r);
+        if (!prots.length) continue;
+        const hasTla = prots.some(p => p.tla);
+        const hasIgsw = prots.some(p => p.igsw);
+        if (!hasTla && !hasIgsw) continue;
+
+        let im = indukMap.get(r.i);
+        if (!im) {
+          im = { induk: r.i, tlaIds: new Set(), igswIds: new Set(), tlaHits: 0, igswHits: 0 };
+          indukMap.set(r.i, im);
+        }
+        if (hasTla) { im.tlaIds.add(r.id); im.tlaHits += 1; tlaTotalHits += 1; }
+        if (hasIgsw) { im.igswIds.add(r.id); im.igswHits += 1; igswTotalHits += 1; }
+
+        for (const p of prots) {
+          if (!p.tla && !p.igsw) continue;
+          const tKey = `${r.i}|${p.n}`;
+          if (p.tla) tlaUniqueTowers.add(tKey);
+          if (p.igsw) igswUniqueTowers.add(tKey);
+          let tm = twrMap.get(tKey);
+          if (!tm) {
+            const mNum = String(p.n || "").match(/#0*(\d+)/);
+            const shortSeg = String(r.i || "").replace(/^TRS\s+\d+\s*KV\s+/i, "").trim();
+            const tags = [p.tla ? "TLA" : "", p.igsw ? "IGSW" : ""].filter(Boolean).join("+");
+            tm = {
+              label: `${shortSeg} #${mNum ? mNum[1] : p.n} [${tags}]`,
+              induk: r.i,
+              tower: p.n,
+              hasTla: Boolean(p.tla),
+              hasIgsw: Boolean(p.igsw),
+              tlaInfo: p.tla_i || "",
+              igswInfo: p.igsw_i || "",
+              ids: new Set(),
+              hits: 0,
+              dates: new Set()
+            };
+            twrMap.set(tKey, tm);
+          }
+          tm.ids.add(r.id);
+          tm.hits += 1;
+          if (r.dt) tm.dates.add(String(r.dt).slice(0, 10));
+        }
+      }
+
+      const bTla = document.getElementById("ggn-badge-tla-impact");
+      const bIgsw = document.getElementById("ggn-badge-igsw-impact");
+      if (bTla) bTla.textContent = `TLA Terdampak: ${fmtNum(tlaUniqueTowers.size)} Tower (${fmtNum(tlaTotalHits)} Kali)`;
+      if (bIgsw) bIgsw.textContent = `IGSW Terdampak: ${fmtNum(igswUniqueTowers.size)} Tower (${fmtNum(igswTotalHits)} Kali)`;
+
+      // Chart 7A: Per Penghantar (TLA vs IGSW)
+      const indRows = Array.from(indukMap.values())
+        .map(x => ({
+          induk: x.induk,
+          tla: isDampak ? x.tlaHits : x.tlaIds.size,
+          igsw: isDampak ? x.igswHits : x.igswIds.size,
+          total: (isDampak ? x.tlaHits : x.tlaIds.size) + (isDampak ? x.igswHits : x.igswIds.size)
+        }))
+        .sort((a, b) => b.total - a.total);
+
+      if (chartGgnTlaIgswInduk) chartGgnTlaIgswInduk.destroy();
+      chartGgnTlaIgswInduk = new Chart(ctxInduk, {
+        type: "bar",
+        data: {
+          labels: indRows.length ? indRows.map(x => x.induk.replace(/^TRS\s+/i, "")) : ["Tidak ada data TLA/IGSW terdampak"],
+          datasets: [
+            {
+              label: "Terpasang TLA Terdampak",
+              data: indRows.length ? indRows.map(x => x.tla) : [0],
+              backgroundColor: "rgba(244, 63, 94, 0.88)",
+              borderRadius: 4
+            },
+            {
+              label: "Terpasang IGSW Terdampak",
+              data: indRows.length ? indRows.map(x => x.igsw) : [0],
+              backgroundColor: "rgba(168, 85, 247, 0.88)",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (evt, elems) => {
+            if (elems.length > 0 && indRows[elems[0].index]) {
+              const clicked = indRows[elems[0].index].induk;
+              ggnState.induk = ggnState.induk === clicked ? "ALL" : clicked;
+              document.getElementById("ggn-induk").value = ggnState.induk;
+              refreshGgnView();
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#cbd5e1", font: { size: 10, weight: "600" }, maxRotation: 30 } },
+            y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#cbd5e1", precision: 0 } }
+          },
+          plugins: {
+            legend: { position: "top", labels: { color: "#e2e8f0", boxWidth: 12, font: { size: 11, weight: "600" } } },
+            datalabels: {
+              anchor: "end",
+              align: "top",
+              offset: 2,
+              color: "#e2e8f0",
+              font: { size: 10, weight: "700" },
+              formatter: (v) => (v > 0 ? v : "")
+            }
+          }
+        }
+      });
+
+      // Chart 7B: Top 15 Tower Terpasang TLA / IGSW Terdampak
+      const twrRows = Array.from(twrMap.values())
+        .map(x => ({ ...x, val: isDampak ? x.hits : x.ids.size }))
+        .sort((a, b) => b.val - a.val || b.hits - a.hits)
+        .slice(0, 15);
+
+      if (chartGgnTlaIgswTowers) chartGgnTlaIgswTowers.destroy();
+      chartGgnTlaIgswTowers = new Chart(ctxTwr, {
+        type: "bar",
+        data: {
+          labels: twrRows.length ? twrRows.map(x => x.label) : ["Tidak ada tower TLA/IGSW terdampak"],
+          datasets: [{
+            label: isDampak ? "Frekuensi Dampak Gangguan" : "Kejadian Gangguan Unik",
+            data: twrRows.length ? twrRows.map(x => x.val) : [0],
+            backgroundColor: twrRows.map(x =>
+              x.hasTla && x.hasIgsw ? "rgba(236, 72, 153, 0.90)"
+                : (x.hasTla ? "rgba(244, 63, 94, 0.88)" : "rgba(168, 85, 247, 0.88)")
+            ),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#cbd5e1", precision: 0 } },
+            y: { grid: { display: false }, ticks: { color: "#e2e8f0", font: { size: 10, weight: "600" } } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                afterLabel: (ctx) => {
+                  const row = twrRows[ctx.dataIndex];
+                  if (!row) return "";
+                  const lines = [];
+                  if (row.tlaInfo) lines.push(`TLA: ${row.tlaInfo}`);
+                  if (row.igswInfo) lines.push(`IGSW: ${row.igswInfo}`);
+                  const dts = Array.from(row.dates).sort().slice(-4);
+                  if (dts.length) lines.push(`Tgl Ggn: ${dts.join(", ")}`);
+                  return lines;
+                }
+              }
+            },
+            datalabels: {
+              anchor: "end",
+              align: "right",
+              offset: 4,
+              color: "#e2e8f0",
+              font: { size: 10, weight: "700" },
+              formatter: (v) => (v > 0 ? `${v}x` : "")
+            }
+          }
+        }
+      });
     }
 
     function renderGgnTables(filteredLogs) {
@@ -5208,10 +5508,12 @@
     document.getElementById("ggn-month").addEventListener("change", (e) => { ggnState.month = e.target.value; populateGgnFilters(); refreshGgnView(); });
     document.getElementById("ggn-ultg").addEventListener("change", (e) => { ggnState.ultg = e.target.value; ggnState.induk = "ALL"; populateGgnFilters(); refreshGgnView(); });
     document.getElementById("ggn-induk").addEventListener("change", (e) => { ggnState.induk = e.target.value; refreshGgnView(); });
+    document.getElementById("ggn-prot")?.addEventListener("change", (e) => { ggnState.prot = e.target.value; refreshGgnView(); });
     document.getElementById("ggn-mode").addEventListener("change", (e) => { ggnState.mode = e.target.value; refreshGgnView(); });
     document.getElementById("btn-reset-ggn").addEventListener("click", () => {
-      ggnState.year = "ALL"; ggnState.month = "ALL"; ggnState.ultg = "ALL"; ggnState.induk = "ALL"; ggnState.mode = "unique";
+      ggnState.year = "ALL"; ggnState.month = "ALL"; ggnState.ultg = "ALL"; ggnState.induk = "ALL"; ggnState.prot = "ALL"; ggnState.mode = "unique";
       document.getElementById("ggn-mode").value = "unique";
+      if (document.getElementById("ggn-prot")) document.getElementById("ggn-prot").value = "ALL";
       populateGgnFilters(); refreshGgnView();
     });
     document.getElementById("ggn-tab-btn-induk").addEventListener("click", () => {
