@@ -9068,7 +9068,10 @@
       const applyTemuanFields = (prefix, raw) => {
         if (!raw || raw === "-") return;
         const cleaned = String(raw).replace(/^\s*(?:LINE\s*[12]|L[12])\s*:\s*/i, "").trim();
-        const parts = cleaned.split(/\s*•\s*/).map(s => s.trim()).filter(Boolean);
+        const subItems = cleaned.split(/\s*;\s*/).map(s => s.trim()).filter(Boolean);
+        const primary = subItems[0] || "";
+        const extraItems = subItems.slice(1);
+        const parts = primary.split(/\s*•\s*/).map(s => s.trim()).filter(Boolean);
         let fasa = "", alat = "", kondisi = "", sisi = "";
         const rest = [];
         for (const p of parts) {
@@ -9091,7 +9094,8 @@
         if (alat) setVal(`anp-${prefix}-alat`, alat);
         if (kondisi) setVal(`anp-${prefix}-kondisi`, kondisi);
         if (sisi) setVal(`anp-${prefix}-sisi`, sisi);
-        if (rest.length) setVal(`anp-${prefix}-ket`, rest.join(" • "));
+        const ketAll = [...(rest.length ? [rest.join(" • ")] : []), ...extraItems];
+        if (ketAll.length) setVal(`anp-${prefix}-ket`, ketAll.join(" ; "));
       };
 
       const rawL1 = (rec.temuanL1 && rec.temuanL1 !== "-") ? rec.temuanL1 : "";
