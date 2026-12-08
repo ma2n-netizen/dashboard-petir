@@ -485,6 +485,12 @@
               <span class="flex items-center gap-2"><span>🔌</span><span>7. Input Tegangan Induksi</span></span>
               <span id="badge-nav-induksi" class="px-2 py-0.5 text-[11px] rounded-full bg-teal-500/20 text-teal-300 font-bold">0 Data</span>
             </button>
+
+            <button id="main-tab-lds100" onclick="switchMainView('lds100')"
+                    class="main-nav-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center justify-between gap-2 text-left">
+              <span class="flex items-center gap-2"><span>⚡</span><span>8. Sambaran Petir &gt;100 kA</span></span>
+              <span id="badge-nav-lds100" class="px-2 py-0.5 text-[11px] rounded-full bg-purple-500/20 text-purple-300 font-bold">0</span>
+            </button>
           </div>
         </div>
 
@@ -525,6 +531,7 @@
       <button onclick="switchMainView('eval')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-orange-500 hover:text-white text-slate-200 transition">🔥 5. Evaluasi Kerawanan Petir</button>
       <button onclick="switchMainView('analisa')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-indigo-500 hover:text-white text-slate-200 transition">🎯 6. Analisa Petir (BFO &amp; SF)</button>
       <button onclick="switchMainView('induksi')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-teal-500 hover:text-slate-950 text-slate-200 transition">🔌 7. Input Tegangan Induksi</button>
+      <button onclick="switchMainView('lds100')" class="w-full px-3 py-2 rounded-xl text-xs font-bold text-left bg-slate-800/80 hover:bg-purple-500 hover:text-white text-slate-200 transition">⚡ 8. Sambaran Petir &gt;100 kA</button>
     </div>
     <button id="btn-floating-tab-toggle" type="button"
             class="ml-auto px-4 py-2.5 rounded-full text-xs font-extrabold bg-[#00529b] hover:bg-[#0066b2] text-white border-2 border-[#ffd100] shadow-xl flex items-center gap-2 transition">
@@ -2693,6 +2700,202 @@
     </div>
   </main>
 
+  <!-- ========================================================================= -->
+  <!-- VIEW 8: ANALISA SAMBARAN PETIR >100 kA (SHEET: REKAP LDS >100)            -->
+  <!-- ========================================================================= -->
+  <main id="view-lds100" class="hidden max-w-[1600px] mx-auto px-4 lg:px-6 pt-5 space-y-5">
+    <!-- FILTER BAR >100 kA -->
+    <section class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="text-purple-400 text-base">⚡</span>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Filter Analisa Sambaran Petir &gt;100 kA (2022 – 2026)</h2>
+          <span id="lds100-filter-badge" class="ml-2 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            Semua ULTG • Semua Penghantar
+          </span>
+        </div>
+        <button id="btn-reset-lds100" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Reset Filter
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">🏢 Filter ULTG</label>
+          <select id="lds100-ultg" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-purple-500">
+            <option value="ALL">Semua ULTG</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">⚡ Filter Penghantar (Induk)</label>
+          <select id="lds100-induk" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-purple-500">
+            <option value="ALL">Semua Penghantar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🎚️ Min. Sambaran &gt;100 kA</label>
+          <select id="lds100-min" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-purple-500">
+            <option value="0">Semua Tower (≥ 0)</option>
+            <option value="1">Terdampak (≥ 1 Sambaran)</option>
+            <option value="5">Rawan (≥ 5 Sambaran)</option>
+            <option value="10">Tinggi (≥ 10 Sambaran)</option>
+            <option value="20">Ekstrem (≥ 20 Sambaran)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">📊 Urutkan Tabel Tower</label>
+          <select id="lds100-sort" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-purple-500">
+            <option value="c_desc">Sambaran &gt;100 kA Tertinggi</option>
+            <option value="pka_desc">Peak kA Tertinggi</option>
+            <option value="default">Urutan Default (No Tower)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 KARTU KPI SAMBARAN >100 kA -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-purple-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Sambaran &gt;100 kA</span>
+          <span class="text-lg">⚡</span>
+        </div>
+        <div id="lds100-kpi-total" class="text-2xl lg:text-3xl font-extrabold text-white mt-1.5">0</div>
+        <div id="lds100-kpi-pol" class="text-[11px] text-slate-400 mt-1">Negatif: 0 • Positif: 0</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-sky-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tower Terdampak &gt;100 kA</span>
+          <span class="text-lg">🗼</span>
+        </div>
+        <div id="lds100-kpi-towers" class="text-2xl lg:text-3xl font-extrabold text-sky-400 mt-1.5">0</div>
+        <div id="lds100-kpi-towers-sub" class="text-[11px] text-slate-400 mt-1">dari 0 total tower (0%)</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-rose-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Arus Puncak Maksimum</span>
+          <span class="text-lg">🔥</span>
+        </div>
+        <div id="lds100-kpi-peak" class="text-2xl lg:text-3xl font-extrabold text-rose-400 mt-1.5">0 kA</div>
+        <div id="lds100-kpi-peak-twr" class="text-[11px] text-slate-400 mt-1 truncate">-</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Penghantar Tertinggi</span>
+          <span class="text-lg">🏆</span>
+        </div>
+        <div id="lds100-kpi-top-induk" class="text-sm lg:text-base font-extrabold text-amber-400 mt-2 truncate">-</div>
+        <div id="lds100-kpi-top-induk-val" class="text-[11px] text-slate-400 mt-1">0 Sambaran &gt;100 kA</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tower Paling Rawan</span>
+          <span class="text-lg">🎯</span>
+        </div>
+        <div id="lds100-kpi-top-twr" class="text-sm lg:text-base font-extrabold text-emerald-400 mt-2 truncate">-</div>
+        <div id="lds100-kpi-top-twr-val" class="text-[11px] text-slate-400 mt-1">0 Sambaran &gt;100 kA</div>
+      </div>
+    </section>
+
+    <!-- GRAFIK 1: TOTAL SAMBARAN >100 kA TIAP PENGHANTAR -->
+    <section class="glass-card rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">Grafik 1 • Ranking Penghantar &gt;100 kA</span>
+          <h3 class="text-base font-extrabold text-white mt-1">⚡ Total Sambaran Petir &gt;100 kA Tiap Penghantar</h3>
+          <p class="text-xs text-slate-400">Menampilkan akumulasi sambaran berarus tinggi (&gt;100 kA) per penghantar. Klik batang penghantar untuk memfilter langsung.</p>
+        </div>
+      </div>
+      <div style="height: 360px;">
+        <canvas id="chart-lds100-induk"></canvas>
+      </div>
+    </section>
+
+    <!-- GRAFIK 2 & 3: DISTRIBUSI PER ULTG & TOP 15 TOWER -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="glass-card rounded-2xl p-5 shadow-xl">
+        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">Grafik 2 • Sebaran Wilayah</span>
+        <h3 class="text-base font-extrabold text-white mt-1 mb-3">🏢 Distribusi Sambaran &gt;100 kA Per ULTG</h3>
+        <div style="height: 340px;">
+          <canvas id="chart-lds100-ultg"></canvas>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 shadow-xl">
+        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Grafik 3 • Hotspot Tower</span>
+        <h3 class="text-base font-extrabold text-white mt-1 mb-3">🗼 Top 15 Tower Sambaran &gt;100 kA Tertinggi</h3>
+        <div style="height: 340px;">
+          <canvas id="chart-lds100-towers"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABEL REKAP & DETAIL TOWER >100 kA -->
+    <section class="glass-card rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="lds100-tab-btn-induk" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition">
+            📋 Rekap Per Penghantar (<span id="lds100-count-induk">0</span>)
+          </button>
+          <button id="lds100-tab-btn-tower" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            🗼 Detail Per Tower (<span id="lds100-count-tower">0</span>)
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="lds100-search" type="text" placeholder="Cari ULTG, penghantar, atau nama tower..."
+                 class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-500" />
+          <button id="btn-export-lds100-csv" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            📥 Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel 1: Rekap Per Penghantar -->
+      <div id="lds100-wrap-induk" class="overflow-x-auto max-h-[520px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-900 text-slate-300 uppercase text-[11px] border-b border-slate-700 z-10">
+            <tr>
+              <th class="py-2.5 px-3">No</th>
+              <th class="py-2.5 px-3">ULTG</th>
+              <th class="py-2.5 px-3">Penghantar (Induk)</th>
+              <th class="py-2.5 px-3 text-right">Jml Tower</th>
+              <th class="py-2.5 px-3 text-right">Tower &gt;100 kA</th>
+              <th class="py-2.5 px-3 text-right text-purple-400">Total &gt;100 kA</th>
+              <th class="py-2.5 px-3 text-right text-sky-400">Count (-)</th>
+              <th class="py-2.5 px-3 text-right text-rose-400">Count (+)</th>
+              <th class="py-2.5 px-3 text-right">Rata² / Tower</th>
+              <th class="py-2.5 px-3 text-right text-amber-400">Peak kA Maks</th>
+            </tr>
+          </thead>
+          <tbody id="lds100-tbody-induk" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+
+      <!-- Tabel 2: Detail Per Tower -->
+      <div id="lds100-wrap-tower" class="hidden overflow-x-auto max-h-[520px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-900 text-slate-300 uppercase text-[11px] border-b border-slate-700 z-10">
+            <tr>
+              <th class="py-2.5 px-3">No</th>
+              <th class="py-2.5 px-3">ULTG</th>
+              <th class="py-2.5 px-3">Penghantar</th>
+              <th class="py-2.5 px-3">Nama Tower</th>
+              <th class="py-2.5 px-3 text-right text-purple-400">Sambaran &gt;100 kA</th>
+              <th class="py-2.5 px-3 text-right text-sky-400">Count (-)</th>
+              <th class="py-2.5 px-3 text-right text-rose-400">Count (+)</th>
+              <th class="py-2.5 px-3 text-right text-amber-400">Peak kA Maks</th>
+            </tr>
+          </thead>
+          <tbody id="lds100-tbody-tower" class="divide-y divide-slate-800/80 text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
   <script>
     Chart.register(ChartDataLabels);
 
@@ -2835,6 +3038,8 @@
       if (viewAnalisa) viewAnalisa.classList.toggle("hidden", view !== "analisa");
       const viewInduksi = document.getElementById("view-induksi");
       if (viewInduksi) viewInduksi.classList.toggle("hidden", view !== "induksi");
+      const viewLds100 = document.getElementById("view-lds100");
+      if (viewLds100) viewLds100.classList.toggle("hidden", view !== "lds100");
 
       const btnLds = document.getElementById("main-tab-lds");
       const btnGgn = document.getElementById("main-tab-ggn");
@@ -2843,6 +3048,7 @@
       const btnEval = document.getElementById("main-tab-eval");
       const btnAnalisa = document.getElementById("main-tab-analisa");
       const btnInduksi = document.getElementById("main-tab-induksi");
+      const btnLds100 = document.getElementById("main-tab-lds100");
 
       const baseInactive = "main-nav-tab w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center justify-between gap-2 text-left";
       btnLds.className = view === "lds"
@@ -2872,6 +3078,11 @@
           ? "main-nav-tab active-tanah w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 flex items-center justify-between gap-2 text-left"
           : baseInactive;
       }
+      if (btnLds100) {
+        btnLds100.className = view === "lds100"
+          ? "main-nav-tab active-lds w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-slate-700 flex items-center justify-between gap-2 text-left"
+          : baseInactive;
+      }
 
       const labelMap = {
         lds: "1. Analisa Sambaran Petir (LDS)",
@@ -2880,7 +3091,8 @@
         tanah: "4. Pentanahan (NS, CT Ring & R Soil)",
         eval: "5. Evaluasi Kerawanan Petir",
         analisa: "6. Analisa Petir (BFO & SF)",
-        induksi: "7. Input Tegangan Induksi"
+        induksi: "7. Input Tegangan Induksi",
+        lds100: "8. Sambaran Petir >100 kA"
       };
       const activeLabelEl = document.getElementById("active-tab-menu-label");
       if (activeLabelEl && labelMap[view]) activeLabelEl.textContent = labelMap[view];
@@ -2921,6 +3133,10 @@
         sheetLink.href = "https://docs.google.com/spreadsheets/d/17NH2Hb7w2rDdFLSghJygSnGt255S5VWYdLmbvr1Y1RA/edit?gid=286301078#gid=286301078";
         sheetLabel.textContent = "Input Tegangan Induksi";
         if (typeof refreshInduksiView === "function") refreshInduksiView();
+      } else if (view === "lds100") {
+        sheetLink.href = "https://docs.google.com/spreadsheets/d/17NH2Hb7w2rDdFLSghJygSnGt255S5VWYdLmbvr1Y1RA/edit?gid=340035390#gid=340035390";
+        sheetLabel.textContent = "Sheet: REKAP LDS >100";
+        if (typeof refreshLds100View === "function") refreshLds100View();
       }
     };
 
@@ -3320,6 +3536,7 @@
 
       // Update Nav Badges
       const totalLdsCount = allRecords.reduce((a, r) => a + r.c, 0);
+      const totalLds100Count = allLds100Records.reduce((a, r) => a + (r.c || 0), 0);
       const uniqGgnIds = new Set(allGgnRecords.map(r => r.id)).size;
       const totalProtTowers = allProtRecords.filter(r => r.mrg || r.mggs || r.dgs || r.igsw || r.mdg || r.tla).length;
 
@@ -3327,17 +3544,21 @@
       document.getElementById("badge-nav-ggn").textContent = `${fmtNum(uniqGgnIds)} Kejadian`;
       document.getElementById("badge-nav-prot").textContent = `${fmtNum(totalProtTowers)} Tower Terproteksi`;
       document.getElementById("badge-nav-tanah").textContent = `${fmtNum(allTanahRecords.length)} Tower`;
+      const elBadge100 = document.getElementById("badge-nav-lds100");
+      if (elBadge100) elBadge100.textContent = `${fmtNum(totalLds100Count)} Sambaran`;
 
       populateFilterControls();
       populateGgnFilters();
       populateProtFilters();
       populateTanahFilters();
       populateEvalFilters();
+      if (typeof populateLds100Filters === "function") populateLds100Filters();
 
       if (activeMainView === "lds") refreshDashboard();
       else if (activeMainView === "ggn") refreshGgnView();
       else if (activeMainView === "prot") refreshProtView();
       else if (activeMainView === "tanah") refreshTanahView();
+      else if (activeMainView === "lds100") refreshLds100View();
       else refreshEvalView();
     }
 
@@ -9606,6 +9827,332 @@
       loadIndRecords();
       populateIndFilters();
       renderIndEvalComparison();
+    })();
+    /* ===================================================================== */
+    /* TAB 8 LOGIC: ANALISA SAMBARAN PETIR >100 kA (SHEET: REKAP LDS >100)   */
+    /* ===================================================================== */
+    const lds100State = { ultg: "ALL", induk: "ALL", minCount: 0, sort: "c_desc", search: "" };
+    let chartLds100Induk = null;
+    let chartLds100Ultg = null;
+    let chartLds100Towers = null;
+    let currentLds100IndukRows = [];
+    let currentLds100TowerRows = [];
+
+    function populateLds100Filters() {
+      const selU = document.getElementById("lds100-ultg");
+      const selI = document.getElementById("lds100-induk");
+      if (!selU || !selI) return;
+      const ultgs = Array.from(new Set(allLds100Records.map(r => r.u).filter(Boolean))).sort();
+      selU.innerHTML = `<option value="ALL">Semua ULTG (${ultgs.length})</option>` +
+        ultgs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
+      if (ultgs.includes(lds100State.ultg)) selU.value = lds100State.ultg;
+      else { selU.value = "ALL"; lds100State.ultg = "ALL"; }
+
+      const induks = Array.from(new Set(
+        allLds100Records
+          .filter(r => lds100State.ultg === "ALL" || r.u === lds100State.ultg)
+          .map(r => r.i)
+          .filter(Boolean)
+      )).sort();
+      selI.innerHTML = `<option value="ALL">Semua Penghantar (${induks.length})</option>` +
+        induks.map(i => `<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join("");
+      if (induks.includes(lds100State.induk)) selI.value = lds100State.induk;
+      else { selI.value = "ALL"; lds100State.induk = "ALL"; }
+    }
+
+    function refreshLds100View() {
+      const filtered = allLds100Records.filter(r => {
+        if (lds100State.ultg !== "ALL" && r.u !== lds100State.ultg) return false;
+        if (lds100State.induk !== "ALL" && r.i !== lds100State.induk) return false;
+        if ((r.c || 0) < lds100State.minCount) return false;
+        return true;
+      });
+
+      const uTxt = lds100State.ultg === "ALL" ? "Semua ULTG" : lds100State.ultg;
+      const iTxt = lds100State.induk === "ALL" ? "Semua Penghantar" : lds100State.induk;
+      const badgeEl = document.getElementById("lds100-filter-badge");
+      if (badgeEl) badgeEl.textContent = `${uTxt} • ${iTxt}`;
+
+      let totC = 0, totNeg = 0, totPos = 0, impactedCnt = 0;
+      let maxPeak = 0, maxPeakTwr = "-";
+      let topTwr = null;
+      const indukMap = new Map();
+      const ultgMap = new Map();
+
+      for (const r of filtered) {
+        const c = r.c || 0, cn = r.cn || 0, cp = r.cp || 0, pka = r.pka || 0;
+        totC += c; totNeg += cn; totPos += cp;
+        if (c > 0) impactedCnt += 1;
+        if (pka > maxPeak) { maxPeak = pka; maxPeakTwr = r.n; }
+        if (!topTwr || c > topTwr.c || (c === topTwr.c && pka > (topTwr.pka || 0))) topTwr = r;
+
+        let im = indukMap.get(r.i);
+        if (!im) {
+          im = { induk: r.i, ultg: r.u, towers: 0, impacted: 0, c: 0, cn: 0, cp: 0, pka: 0 };
+          indukMap.set(r.i, im);
+        }
+        im.towers += 1;
+        if (c > 0) im.impacted += 1;
+        im.c += c; im.cn += cn; im.cp += cp;
+        if (pka > im.pka) im.pka = pka;
+
+        ultgMap.set(r.u, (ultgMap.get(r.u) || 0) + c);
+      }
+
+      const indukRows = Array.from(indukMap.values()).sort((a, b) => b.c - a.c || b.pka - a.pka);
+      currentLds100IndukRows = indukRows;
+
+      const sortedTowers = filtered.slice();
+      if (lds100State.sort === "c_desc") sortedTowers.sort((a, b) => (b.c || 0) - (a.c || 0) || (b.pka || 0) - (a.pka || 0));
+      else if (lds100State.sort === "pka_desc") sortedTowers.sort((a, b) => (b.pka || 0) - (a.pka || 0) || (b.c || 0) - (a.c || 0));
+      currentLds100TowerRows = sortedTowers;
+
+      // Update KPI Cards
+      const pctImp = filtered.length ? ((impactedCnt / filtered.length) * 100).toFixed(1) : "0.0";
+      document.getElementById("lds100-kpi-total").textContent = fmtNum(totC);
+      document.getElementById("lds100-kpi-pol").textContent = `Negatif: ${fmtNum(totNeg)} • Positif: ${fmtNum(totPos)}`;
+      document.getElementById("lds100-kpi-towers").textContent = fmtNum(impactedCnt);
+      document.getElementById("lds100-kpi-towers-sub").textContent = `dari ${fmtNum(filtered.length)} total tower (${pctImp}%)`;
+      document.getElementById("lds100-kpi-peak").textContent = `${maxPeak} kA`;
+      document.getElementById("lds100-kpi-peak-twr").textContent = maxPeakTwr;
+      if (indukRows.length > 0) {
+        document.getElementById("lds100-kpi-top-induk").textContent = indukRows[0].induk;
+        document.getElementById("lds100-kpi-top-induk-val").textContent = `${fmtNum(indukRows[0].c)} Sambaran >100 kA`;
+      } else {
+        document.getElementById("lds100-kpi-top-induk").textContent = "-";
+        document.getElementById("lds100-kpi-top-induk-val").textContent = "0 Sambaran >100 kA";
+      }
+      if (topTwr) {
+        document.getElementById("lds100-kpi-top-twr").textContent = topTwr.n;
+        document.getElementById("lds100-kpi-top-twr-val").textContent = `${fmtNum(topTwr.c)}x (Peak ${topTwr.pka || 0} kA)`;
+      } else {
+        document.getElementById("lds100-kpi-top-twr").textContent = "-";
+        document.getElementById("lds100-kpi-top-twr-val").textContent = "0 Sambaran >100 kA";
+      }
+
+      // Grafik 1: Per Penghantar
+      const ctx1 = document.getElementById("chart-lds100-induk")?.getContext("2d");
+      if (ctx1) {
+        if (chartLds100Induk) chartLds100Induk.destroy();
+        const topInd = indukRows.slice(0, 25);
+        chartLds100Induk = new Chart(ctx1, {
+          type: "bar",
+          data: {
+            labels: topInd.map(x => x.induk.replace(/^TRS\s+/i, "")),
+            datasets: [{
+              label: "Sambaran >100 kA",
+              data: topInd.map(x => x.c),
+              backgroundColor: "rgba(168, 85, 247, 0.88)",
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (evt, elems) => {
+              if (elems.length > 0 && topInd[elems[0].index]) {
+                const clicked = topInd[elems[0].index].induk;
+                lds100State.induk = lds100State.induk === clicked ? "ALL" : clicked;
+                document.getElementById("lds100-induk").value = lds100State.induk;
+                refreshLds100View();
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: "#cbd5e1", font: { size: 9.5, weight: "600" }, maxRotation: 35 } },
+              y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#cbd5e1" } }
+            },
+            plugins: {
+              legend: { display: false },
+              datalabels: {
+                anchor: "end", align: "top", offset: 2, color: "#e2e8f0",
+                font: { size: 9.5, weight: "700" },
+                formatter: v => (v > 0 ? fmtNum(v) : "")
+              }
+            }
+          }
+        });
+      }
+
+      // Grafik 2: Per ULTG
+      const ctx2 = document.getElementById("chart-lds100-ultg")?.getContext("2d");
+      if (ctx2) {
+        if (chartLds100Ultg) chartLds100Ultg.destroy();
+        const ultgArr = Array.from(ultgMap.entries()).sort((a, b) => b[1] - a[1]);
+        chartLds100Ultg = new Chart(ctx2, {
+          type: "bar",
+          data: {
+            labels: ultgArr.map(x => x[0]),
+            datasets: [{
+              label: "Sambaran >100 kA",
+              data: ultgArr.map(x => x[1]),
+              backgroundColor: ["#a855f7", "#0ea5e9", "#f43f5e", "#f59e0b", "#10b981", "#6366f1"],
+              borderRadius: 5
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#cbd5e1" } },
+              y: { grid: { display: false }, ticks: { color: "#e2e8f0", font: { size: 11, weight: "700" } } }
+            },
+            plugins: {
+              legend: { display: false },
+              datalabels: {
+                anchor: "end", align: "right", offset: 4, color: "#e2e8f0",
+                font: { size: 10.5, weight: "700" },
+                formatter: v => fmtNum(v)
+              }
+            }
+          }
+        });
+      }
+
+      // Grafik 3: Top 15 Tower
+      const ctx3 = document.getElementById("chart-lds100-towers")?.getContext("2d");
+      if (ctx3) {
+        if (chartLds100Towers) chartLds100Towers.destroy();
+        const top15 = [...filtered].sort((a, b) => (b.c || 0) - (a.c || 0) || (b.pka || 0) - (a.pka || 0)).slice(0, 15);
+        chartLds100Towers = new Chart(ctx3, {
+          type: "bar",
+          data: {
+            labels: top15.map(x => x.n.replace(/^TOWER\s+(?:SUTT|SUTET)\s+\d+\s*kV\s+/i, "")),
+            datasets: [{
+              label: "Sambaran >100 kA",
+              data: top15.map(x => x.c || 0),
+              backgroundColor: "rgba(244, 63, 94, 0.88)",
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.12)" }, ticks: { color: "#cbd5e1", precision: 0 } },
+              y: { grid: { display: false }, ticks: { color: "#e2e8f0", font: { size: 10, weight: "600" } } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  afterLabel: (ctx) => {
+                    const row = top15[ctx.dataIndex];
+                    return row ? [`Peak Arus: ${row.pka || 0} kA`, `Negatif: ${row.cn || 0} • Positif: ${row.cp || 0}`] : "";
+                  }
+                }
+              },
+              datalabels: {
+                anchor: "end", align: "right", offset: 4, color: "#e2e8f0",
+                font: { size: 10, weight: "700" },
+                formatter: v => (v > 0 ? `${v}x` : "")
+              }
+            }
+          }
+        });
+      }
+
+      renderLds100Tables();
+    }
+
+    function renderLds100Tables() {
+      const q = (lds100State.search || "").trim().toLowerCase();
+      const fInd = currentLds100IndukRows.filter(x =>
+        !q || x.induk.toLowerCase().includes(q) || x.ultg.toLowerCase().includes(q)
+      );
+      const fTwr = currentLds100TowerRows.filter(x =>
+        !q || x.n.toLowerCase().includes(q) || x.i.toLowerCase().includes(q) || x.u.toLowerCase().includes(q)
+      );
+
+      document.getElementById("lds100-count-induk").textContent = fmtNum(fInd.length);
+      document.getElementById("lds100-count-tower").textContent = fmtNum(fTwr.length);
+
+      document.getElementById("lds100-tbody-induk").innerHTML = fInd.map((x, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-2 px-3 text-slate-400">${idx + 1}</td>
+          <td class="py-2 px-3 font-semibold">${escapeHtml(x.ultg)}</td>
+          <td class="py-2 px-3 font-bold text-white">${escapeHtml(x.induk)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(x.towers)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(x.impacted)}</td>
+          <td class="py-2 px-3 text-right font-extrabold text-purple-400">${fmtNum(x.c)}</td>
+          <td class="py-2 px-3 text-right text-sky-400">${fmtNum(x.cn)}</td>
+          <td class="py-2 px-3 text-right text-rose-400">${fmtNum(x.cp)}</td>
+          <td class="py-2 px-3 text-right">${x.towers ? (x.c / x.towers).toFixed(2) : "0.00"}</td>
+          <td class="py-2 px-3 text-right font-bold text-amber-400">${x.pka} kA</td>
+        </tr>
+      `).join("");
+
+      const maxShow = 500;
+      document.getElementById("lds100-tbody-tower").innerHTML = fTwr.slice(0, maxShow).map((x, idx) => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-2 px-3 text-slate-400">${idx + 1}</td>
+          <td class="py-2 px-3 font-semibold">${escapeHtml(x.u)}</td>
+          <td class="py-2 px-3">${escapeHtml(x.i)}</td>
+          <td class="py-2 px-3 font-bold text-white">${escapeHtml(x.n)}</td>
+          <td class="py-2 px-3 text-right font-extrabold text-purple-400">${fmtNum(x.c || 0)}</td>
+          <td class="py-2 px-3 text-right text-sky-400">${fmtNum(x.cn || 0)}</td>
+          <td class="py-2 px-3 text-right text-rose-400">${fmtNum(x.cp || 0)}</td>
+          <td class="py-2 px-3 text-right font-bold text-amber-400">${x.pka || 0} kA</td>
+        </tr>
+      `).join("");
+    }
+
+    (function initLds100Listeners() {
+      document.getElementById("lds100-ultg")?.addEventListener("change", (e) => {
+        lds100State.ultg = e.target.value;
+        lds100State.induk = "ALL";
+        populateLds100Filters();
+        refreshLds100View();
+      });
+      document.getElementById("lds100-induk")?.addEventListener("change", (e) => {
+        lds100State.induk = e.target.value;
+        refreshLds100View();
+      });
+      document.getElementById("lds100-min")?.addEventListener("change", (e) => {
+        lds100State.minCount = parseInt(e.target.value, 10) || 0;
+        refreshLds100View();
+      });
+      document.getElementById("lds100-sort")?.addEventListener("change", (e) => {
+        lds100State.sort = e.target.value;
+        refreshLds100View();
+      });
+      document.getElementById("lds100-search")?.addEventListener("input", (e) => {
+        lds100State.search = e.target.value;
+        renderLds100Tables();
+      });
+      document.getElementById("btn-reset-lds100")?.addEventListener("click", () => {
+        lds100State.ultg = "ALL"; lds100State.induk = "ALL"; lds100State.minCount = 0; lds100State.sort = "c_desc"; lds100State.search = "";
+        if (document.getElementById("lds100-min")) document.getElementById("lds100-min").value = "0";
+        if (document.getElementById("lds100-sort")) document.getElementById("lds100-sort").value = "c_desc";
+        if (document.getElementById("lds100-search")) document.getElementById("lds100-search").value = "";
+        populateLds100Filters();
+        refreshLds100View();
+      });
+      document.getElementById("lds100-tab-btn-induk")?.addEventListener("click", () => {
+        document.getElementById("lds100-wrap-induk")?.classList.remove("hidden");
+        document.getElementById("lds100-wrap-tower")?.classList.add("hidden");
+        document.getElementById("lds100-tab-btn-induk").className = "px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition";
+        document.getElementById("lds100-tab-btn-tower").className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+      document.getElementById("lds100-tab-btn-tower")?.addEventListener("click", () => {
+        document.getElementById("lds100-wrap-tower")?.classList.remove("hidden");
+        document.getElementById("lds100-wrap-induk")?.classList.add("hidden");
+        document.getElementById("lds100-tab-btn-tower").className = "px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition";
+        document.getElementById("lds100-tab-btn-induk").className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+      document.getElementById("btn-export-lds100-csv")?.addEventListener("click", () => {
+        const headers = ["No", "ULTG", "Penghantar", "Nama Tower", "Sambaran >100 kA", "Count (-)", "Count (+)", "Peak kA"];
+        const lines = [headers.join(";")];
+        currentLds100TowerRows.forEach((x, i) => {
+          lines.push([i + 1, `"${x.u}"`, `"${x.i}"`, `"${x.n}"`, x.c || 0, x.cn || 0, x.cp || 0, x.pka || 0].join(";"));
+        });
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `REKAP_LDS_GT100KA_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
     })();
   </script>
 
