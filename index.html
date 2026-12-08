@@ -7699,13 +7699,19 @@
         const hasTla = protU.includes("TLA");
         const rSoilClean = (t.rSoilKes !== null && t.rSoilKes > 0 && t.rSoilKes <= 40000) ? t.rSoilKes : 1000;
         const rHigh = t.isBuruk || (t.rAcuan !== null && t.rAcuan > 10);
+        const hasGgn = (t.ggnCount || 0) >= 1;
         const plnActions = [];
-        t.skemaFlags = { mrg: false, mggs: false, tlaJ1: false, tlaJ2: false, tlaJ3: false };
+        t.skemaFlags = { mrg: false, mggs: false, evalGnd: false, tlaJ1: false, tlaJ2: false, tlaJ3: false, mon100: false };
 
         if (rHigh) {
           if (hasMrgMggs) {
-            t.skemaFlags.tlaJ2 = true;
-            plnActions.push(hasTla ? "Evaluasi TLA (Pasca MRG/MGGS R>10Ω)" : "TLA Jalur 2 (Pasca MRG/MGGS R>10Ω)");
+            if (hasGgn) {
+              t.skemaFlags.tlaJ2 = true;
+              plnActions.push(hasTla ? "Evaluasi TLA (Pasca MRG/MGGS R>10Ω & Ggn)" : "TLA Jalur 2 (Pasca MRG/MGGS R>10Ω & Ggn)");
+            } else {
+              t.skemaFlags.evalGnd = true;
+              plnActions.push("Evaluasi Grounding Pasca MRG/MGGS (Belum Ggn)");
+            }
           } else if (rSoilClean < 200) {
             t.skemaFlags.mrg = true;
             plnActions.push("MRG (R>10Ω, ρ<200 Ω·m)");
@@ -7713,13 +7719,18 @@
             t.skemaFlags.mggs = true;
             plnActions.push("MGGS (R>10Ω, ρ≥200 Ω·m)");
           }
-        } else if (t.ggnCount >= 1) {
+        } else if (hasGgn) {
           t.skemaFlags.tlaJ1 = true;
           plnActions.push(hasTla ? "Evaluasi IGSW/TLA (Indikasi SF)" : "TLA Jalur 1 / IGSW (Indikasi SF, R≤10Ω)");
         }
         if ((t.lds100 || 0) > 0) {
-          t.skemaFlags.tlaJ3 = true;
-          plnActions.push(hasTla ? "Monitoring TLA (>100 kA)" : "Kajian TLA Jalur 3 (>100 kA)");
+          if (hasGgn) {
+            t.skemaFlags.tlaJ3 = true;
+            plnActions.push(hasTla ? "Monitoring TLA (>100 kA & Ggn)" : "Kajian TLA Jalur 3 (>100 kA & Ggn)");
+          } else {
+            t.skemaFlags.mon100 = true;
+            if (plnActions.length === 0) plnActions.push("Monitoring Preventif (>100 kA, Belum Ggn)");
+          }
         }
         t.skemaPln = plnActions.length > 0 ? plnActions.join(" + ") : "Monitoring / Har Rutin";
       }
@@ -7750,15 +7761,19 @@
         const cBurukPct = cRows.length ? ((cBuruk / cRows.length) * 100).toFixed(1) : "0.0";
         const cntMggs = cRows.filter(r => r.skemaFlags?.mggs).length;
         const cntMrg = cRows.filter(r => r.skemaFlags?.mrg).length;
+        const cntEvalGnd = cRows.filter(r => r.skemaFlags?.evalGnd).length;
         const cntTlaJ2 = cRows.filter(r => r.skemaFlags?.tlaJ2).length;
         const cntTlaJ1 = cRows.filter(r => r.skemaFlags?.tlaJ1).length;
         const cntTlaJ3 = cRows.filter(r => r.skemaFlags?.tlaJ3).length;
+        const cntMon100 = cRows.filter(r => r.skemaFlags?.mon100).length;
         const rekParts = [];
         if (cntMggs > 0) rekParts.push(`MGGS (${cntMggs})`);
         if (cntMrg > 0) rekParts.push(`MRG (${cntMrg})`);
-        if (cntTlaJ2 > 0) rekParts.push(`TLA J2 Pasca-Gnd (${cntTlaJ2})`);
+        if (cntEvalGnd > 0) rekParts.push(`Eval Gnd Pasca-MRG/MGGS (${cntEvalGnd})`);
+        if (cntTlaJ2 > 0) rekParts.push(`TLA J2 (${cntTlaJ2})`);
         if (cntTlaJ1 > 0) rekParts.push(`TLA J1/IGSW SF (${cntTlaJ1})`);
         if (cntTlaJ3 > 0) rekParts.push(`TLA J3 >100kA (${cntTlaJ3})`);
+        if (rekParts.length === 0 && cntMon100 > 0) rekParts.push(`Monitor >100kA (${cntMon100})`);
         const rek = rekParts.length > 0 ? rekParts.join(" • ") : "Monitoring / Har Rutin";
         return {
           cluster: cName,
