@@ -2067,7 +2067,7 @@
               <th class="py-2.5 px-3 text-right">NS Rata² (Ω)</th>
               <th class="py-2.5 px-3 text-right">CT Ring Rata² (Ω)</th>
               <th class="py-2.5 px-3 text-right text-orange-400">Buruk (&gt;10Ω)</th>
-              <th class="py-2.5 px-3">Rekomendasi Grounding</th>
+              <th class="py-2.5 px-3 text-purple-300">Usulan Perbaikan (Skema PLN)</th>
               <th class="py-2.5 px-3 text-center">Aksi</th>
             </tr>
           </thead>
@@ -2129,8 +2129,10 @@
               <th class="py-2.5 px-3 text-right">Pentanahan Acuan (Ω)</th>
               <th class="py-2.5 px-3">Kondisi Pentanahan</th>
               <th class="py-2.5 px-3 text-right">Sambaran LDS</th>
+              <th class="py-2.5 px-3 text-right text-purple-400">LDS &gt;100 kA</th>
               <th class="py-2.5 px-3 text-right">Gangguan Petir</th>
               <th class="py-2.5 px-3">Proteksi Terpasang</th>
+              <th class="py-2.5 px-3 text-purple-300">Usulan Perbaikan (Skema PLN)</th>
               <th class="py-2.5 px-3 text-right">Skor</th>
               <th class="py-2.5 px-3">Kategori</th>
             </tr>
@@ -7690,6 +7692,36 @@
         else if (t.skor >= 35) t.kategori = "TINGGI";
         else if (t.skor >= 18) t.kategori = "SEDANG";
         else t.kategori = "RENDAH";
+
+        // Evaluasi Usulan Perbaikan berdasarkan Alur Resmi Skema Proteksi Petir PLN
+        const protU = String(t.prot || "").toUpperCase();
+        const hasMrgMggs = protU.includes("MRG") || protU.includes("MGGS");
+        const hasTla = protU.includes("TLA");
+        const rSoilClean = (t.rSoilKes !== null && t.rSoilKes > 0 && t.rSoilKes <= 40000) ? t.rSoilKes : 1000;
+        const rHigh = t.isBuruk || (t.rAcuan !== null && t.rAcuan > 10);
+        const plnActions = [];
+        t.skemaFlags = { mrg: false, mggs: false, tlaJ1: false, tlaJ2: false, tlaJ3: false };
+
+        if (rHigh) {
+          if (hasMrgMggs) {
+            t.skemaFlags.tlaJ2 = true;
+            plnActions.push(hasTla ? "Evaluasi TLA (Pasca MRG/MGGS R>10Ω)" : "TLA Jalur 2 (Pasca MRG/MGGS R>10Ω)");
+          } else if (rSoilClean < 200) {
+            t.skemaFlags.mrg = true;
+            plnActions.push("MRG (R>10Ω, ρ<200 Ω·m)");
+          } else {
+            t.skemaFlags.mggs = true;
+            plnActions.push("MGGS (R>10Ω, ρ≥200 Ω·m)");
+          }
+        } else if (t.ggnCount >= 1) {
+          t.skemaFlags.tlaJ1 = true;
+          plnActions.push(hasTla ? "Evaluasi IGSW/TLA (Indikasi SF)" : "TLA Jalur 1 / IGSW (Indikasi SF, R≤10Ω)");
+        }
+        if ((t.lds100 || 0) > 0) {
+          t.skemaFlags.tlaJ3 = true;
+          plnActions.push(hasTla ? "Monitoring TLA (>100 kA)" : "Kajian TLA Jalur 3 (>100 kA)");
+        }
+        t.skemaPln = plnActions.length > 0 ? plnActions.join(" + ") : "Monitoring / Har Rutin";
       }
 
       // Build Cluster Matrix (all 5 clusters)
@@ -7716,11 +7748,18 @@
         const avgCt = cCt.length ? (cCt.reduce((a, b) => a + b, 0) / cCt.length).toFixed(2) : "-";
         const cBuruk = cRows.filter(r => r.isBuruk).length;
         const cBurukPct = cRows.length ? ((cBuruk / cRows.length) * 100).toFixed(1) : "0.0";
-        const rek = avgSoil > 1000
-          ? "MGGS (Counterpoise Grid)"
-          : avgSoil >= 300
-            ? "MRG / Deep Grounding + CT Ring"
-            : "Perbaikan Elektroda / DGS";
+        const cntMggs = cRows.filter(r => r.skemaFlags?.mggs).length;
+        const cntMrg = cRows.filter(r => r.skemaFlags?.mrg).length;
+        const cntTlaJ2 = cRows.filter(r => r.skemaFlags?.tlaJ2).length;
+        const cntTlaJ1 = cRows.filter(r => r.skemaFlags?.tlaJ1).length;
+        const cntTlaJ3 = cRows.filter(r => r.skemaFlags?.tlaJ3).length;
+        const rekParts = [];
+        if (cntMggs > 0) rekParts.push(`MGGS (${cntMggs})`);
+        if (cntMrg > 0) rekParts.push(`MRG (${cntMrg})`);
+        if (cntTlaJ2 > 0) rekParts.push(`TLA J2 Pasca-Gnd (${cntTlaJ2})`);
+        if (cntTlaJ1 > 0) rekParts.push(`TLA J1/IGSW SF (${cntTlaJ1})`);
+        if (cntTlaJ3 > 0) rekParts.push(`TLA J3 >100kA (${cntTlaJ3})`);
+        const rek = rekParts.length > 0 ? rekParts.join(" • ") : "Monitoring / Har Rutin";
         return {
           cluster: cName,
           rangeTxt,
@@ -8237,7 +8276,8 @@
         r.cluster.toLowerCase().includes(q) ||
         r.name.toLowerCase().includes(q) ||
         r.kategori.toLowerCase().includes(q) ||
-        r.prot.toLowerCase().includes(q)
+        r.prot.toLowerCase().includes(q) ||
+        (r.skemaPln || "").toLowerCase().includes(q)
       );
       if (badge) badge.textContent = `${fmtNum(filtered.length)} tower`;
 
@@ -8258,8 +8298,10 @@
           <td class="py-2 px-3 text-right font-bold">${r.rAcuan !== null ? `${r.rAcuan} Ω <span class="text-[10px] text-slate-400">(${r.rSource})</span>` : "-"}</td>
           <td class="py-2 px-3 ${r.kondisiR.includes("BURUK") ? "text-rose-400 font-bold" : "text-emerald-400 font-semibold"}">${r.kondisiR}</td>
           <td class="py-2 px-3 text-right font-bold text-amber-400">${fmtNum(r.lds)}</td>
+          <td class="py-2 px-3 text-right font-bold text-purple-400">${fmtNum(r.lds100 || 0)}</td>
           <td class="py-2 px-3 text-right font-extrabold text-rose-400">${fmtNum(r.ggnCount)}</td>
           <td class="py-2 px-3 text-xs">${escapeHtml(r.prot)}</td>
+          <td class="py-2 px-3 text-xs font-semibold text-purple-300">${escapeHtml(r.skemaPln || "-")}</td>
           <td class="py-2 px-3 text-right font-extrabold">${r.skor}</td>
           <td class="py-2 px-3">${katBadge(r.kategori)}</td>
         </tr>
@@ -8268,7 +8310,7 @@
 
     function exportEvalCsv() {
       const lines = [
-        ["No Tower", "Cluster", "Nama Tower", "ULTG", "Elevasi (mdpl)", "R-Soil Kesimpulan (Ohm.m)", "Pentanahan Acuan (Ohm)", "Sumber R", "Kondisi Pentanahan", "Sambaran LDS", "Gangguan Petir", "Proteksi Terpasang", "Skor Kerawanan", "Kategori"].join(";")
+        ["No Tower", "Cluster", "Nama Tower", "ULTG", "Elevasi (mdpl)", "R-Soil Kesimpulan (Ohm.m)", "Pentanahan Acuan (Ohm)", "Sumber R", "Kondisi Pentanahan", "Sambaran LDS", "Sambaran >100 kA", "Gangguan Petir", "Proteksi Terpasang", "Usulan Perbaikan (Skema PLN)", "Skor Kerawanan", "Kategori"].join(";")
       ];
       for (const r of currentEvalRows) {
         lines.push([
@@ -8282,8 +8324,10 @@
           `"${r.rSource}"`,
           `"${r.kondisiR}"`,
           r.lds,
+          r.lds100 || 0,
           r.ggnCount,
           `"${r.prot}"`,
+          `"${r.skemaPln || "-"}"`,
           r.skor,
           `"${r.kategori}"`
         ].join(";"));
