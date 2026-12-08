@@ -2929,6 +2929,7 @@
     const GID_GGN = "1184511298";
     const GID_PROT = "107946563";
     const GID_PENTANAHAN = "2110094299";
+    const GID_LDS_100 = "340035390";
 
     function parseCsvText(text) {
       const rows = [];
@@ -2977,21 +2978,24 @@
       const urlGgn = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_GGN}`;
       const urlProt = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_PROT}`;
       const urlTanah = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_PENTANAHAN}`;
+      const urlLds100 = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_LDS_100}`;
 
-      const [resLds, resGgn, resProt, resTanah] = await Promise.all([
+      const [resLds, resGgn, resProt, resTanah, resLds100] = await Promise.all([
         fetch(urlLds, { cache: "no-store" }),
         fetch(urlGgn, { cache: "no-store" }),
         fetch(urlProt, { cache: "no-store" }),
-        fetch(urlTanah, { cache: "no-store" })
+        fetch(urlTanah, { cache: "no-store" }),
+        fetch(urlLds100, { cache: "no-store" }).catch(() => null)
       ]);
       if (!resLds.ok || !resGgn.ok || !resProt.ok || !resTanah.ok) {
         throw new Error("Gagal mengunduh CSV langsung dari Google Sheet.");
       }
-      const [csvLds, csvGgn, csvProt, csvTanah] = await Promise.all([
+      const [csvLds, csvGgn, csvProt, csvTanah, csvLds100] = await Promise.all([
         resLds.text(),
         resGgn.text(),
         resProt.text(),
-        resTanah.text()
+        resTanah.text(),
+        resLds100 && resLds100.ok ? resLds100.text() : Promise.resolve("")
       ]);
 
       // 1. Parse LDS
@@ -3235,6 +3239,27 @@
         }
       }
 
+      // 5. Parse REKAP LDS >100 (Kolom I = index 8 Count)
+      const lds100Records = [];
+      if (csvLds100) {
+        const rowsLds100 = parseCsvText(csvLds100);
+        for (let i = 1; i < rowsLds100.length; i++) {
+          const r = rowsLds100[i];
+          if (r.length < 9) continue;
+          const ultg = (r[1] || "").trim();
+          const induk = (r[4] || "").trim();
+          const tower = (r[5] || "").trim();
+          if (!induk || !tower) continue;
+          const cnt = Math.round(parseNum(r[8], 0));
+          const cntNeg = Math.round(parseNum(r[9], 0));
+          const cntPos = Math.round(parseNum(r[10], 0));
+          const minKa = parseNum(r[13], 0);
+          const maxKa = parseNum(r[14], 0);
+          const peakKa = Math.round(Math.max(Math.abs(minKa), Math.abs(maxKa)) * 10) / 10;
+          lds100Records.push({ u: ultg, i: induk, n: tower, c: cnt, cn: cntNeg, cp: cntPos, pka: peakKa });
+        }
+      }
+
       const nowStr = new Date().toLocaleString("id-ID") + " (Live Google Sheet)";
       return {
         metadata: {
@@ -3243,6 +3268,7 @@
           duplicate_paste_records: dupCount
         },
         records: ldsRecords,
+        lds100_records: lds100Records,
         ggn_records: ggnRecords,
         proteksi_records: protRecords,
         pentanahan_records: tanahRecords
@@ -3282,7 +3308,9 @@
       allGgnRecords = payload.ggn_records || [];
       allProtRecords = payload.proteksi_records || [];
       allTanahRecords = payload.pentanahan_records || [];
-      allLds100Records = payload.lds100_records || [];
+      if (Array.isArray(payload.lds100_records) && payload.lds100_records.length > 0) {
+        allLds100Records = payload.lds100_records;
+      }
       const meta = payload.metadata || {};
 
       document.getElementById("sync-timestamp").textContent =
