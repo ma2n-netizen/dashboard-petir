@@ -2051,6 +2051,7 @@
               <th class="py-2.5 px-3">Rentang Tower</th>
               <th class="py-2.5 px-3 text-right">Jml Twr</th>
               <th class="py-2.5 px-3 text-right text-amber-400">Sambaran LDS</th>
+              <th class="py-2.5 px-3 text-right text-purple-400">LDS &gt;100 kA</th>
               <th class="py-2.5 px-3 text-right">Rata² LDS/Tw</th>
               <th class="py-2.5 px-3 text-right text-rose-400">Gangguan Petir</th>
               <th class="py-2.5 px-3 text-right">Kontribusi</th>
@@ -2709,6 +2710,7 @@
     let allGgnRecords = [];
     let allProtRecords = [];
     let allTanahRecords = [];
+    let allLds100Records = [];
 
     let chartTanahKondisiUltg = null;
     let chartTanahKondisiInduk = null;
@@ -3280,6 +3282,7 @@
       allGgnRecords = payload.ggn_records || [];
       allProtRecords = payload.proteksi_records || [];
       allTanahRecords = payload.pentanahan_records || [];
+      allLds100Records = payload.lds100_records || [];
       const meta = payload.metadata || {};
 
       document.getElementById("sync-timestamp").textContent =
@@ -7329,6 +7332,8 @@
             rSource: "-",
             kondisiR: "-",
             lds: 0,
+            lds100: 0,
+            lds100PeakKa: 0,
             ggnIds: new Set(),
             ggnCount: 0,
             prot: "Belum Terpasang",
@@ -7390,6 +7395,15 @@
         t.lds += (r.c || 0);
       }
 
+      for (const r of allLds100Records) {
+        if (normSegKeyEval(r.i) !== segKey) continue;
+        const nums = extractAllTowerNumsEval(r.n);
+        if (nums.length === 0) continue;
+        const t = ensureTower(nums[0], r.n, r.u);
+        t.lds100 += (r.c || 0);
+        if (r.pka && r.pka > t.lds100PeakKa) t.lds100PeakKa = r.pka;
+      }
+
       const segGgnIds = new Set();
       let segDampakGgn = 0;
       for (const r of allGgnRecords) {
@@ -7441,6 +7455,7 @@
         const lastNo = cRows[cRows.length - 1]?.no || 0;
         const rangeTxt = `T.${String(firstNo).padStart(3, "0")} - T.${String(lastNo).padStart(3, "0")}`;
         const cLds = cRows.reduce((a, r) => a + r.lds, 0);
+        const cLds100 = cRows.reduce((a, r) => a + (r.lds100 || 0), 0);
         const cGgn = cRows.reduce((a, r) => a + r.ggnCount, 0);
         const cElevs = cRows.map(r => r.elev).filter(v => v !== null);
         const avgElev = cElevs.length ? Math.round(cElevs.reduce((a, b) => a + b, 0) / cElevs.length) : 0;
@@ -7462,6 +7477,7 @@
           rangeTxt,
           count: cRows.length,
           lds: cLds,
+          lds100: cLds100,
           avgLds: cRows.length ? (cLds / cRows.length).toFixed(1) : "0.0",
           ggn: cGgn,
           ggnPct: totGgnAll > 0 ? ((cGgn / totGgnAll) * 100).toFixed(1) : "0.0",
@@ -7558,8 +7574,8 @@
 
       if (subEl) {
         subEl.textContent = isOverview
-          ? "Mode Overview (5 Cluster): Sumbu Kiri (0–100) = Elevasi (mdpl), R-Soil (/50 Ω·m) & Penanda Gangguan (♦ Y=85) • Sumbu Kanan (0–500) = Pentanahan CT Ring/NS (Ω) & Sambaran LDS (+)."
-          : "Mode Detail Cluster: Sumbu Kiri = Frekuensi Gangguan Petir (Batang Merah Marun) & Elevasi (mdpl) • Sumbu Kanan (0–500) = Pentanahan CT Ring/NS (Ω), R-Soil (/10 Ω·m) & Sambaran LDS (+).";
+          ? "Mode Overview (5 Cluster): Sumbu Kiri (0–100) = Elevasi (mdpl), R-Soil (/50 Ω·m), Sambaran >100 kA (⚡) & Penanda Gangguan (♦ Y=85) • Sumbu Kanan (0–500) = Pentanahan CT Ring/NS (Ω) & Sambaran LDS (+)."
+          : "Mode Detail Cluster: Sumbu Kiri = Frekuensi Gangguan Petir (Batang Merah Marun) & Elevasi (mdpl) • Sumbu Kanan (0–500) = Pentanahan CT Ring/NS (Ω), R-Soil (/10 Ω·m), Sambaran LDS (+) & Sambaran >100 kA (x10).";
       }
 
       // Cluster boundary plugin for Overview
@@ -7663,6 +7679,18 @@
               pointRadius: 2.5,
               tension: 0.1,
               order: 2
+            },
+            {
+              label: "Sambaran >100 kA (⚡)",
+              yAxisID: "yLeft",
+              data: rows.map(r => r.lds100 || 0),
+              borderColor: "#9333ea",
+              backgroundColor: "#a855f7",
+              borderWidth: 1.7,
+              pointRadius: 2,
+              pointHoverRadius: 5,
+              tension: 0.15,
+              order: 1
             }
           ]
         : [
@@ -7722,6 +7750,18 @@
               pointStyle: "crossRot",
               pointRadius: 3.5,
               tension: 0.1,
+              order: 0
+            },
+            {
+              label: "Sambaran >100 kA (⚡, x10)",
+              yAxisID: "yRight",
+              data: rows.map(r => Math.min(500, (r.lds100 || 0) * 10)),
+              borderColor: "#9333ea",
+              backgroundColor: "#a855f7",
+              borderWidth: 1.8,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              tension: 0.15,
               order: 0
             }
           ];
@@ -7789,6 +7829,7 @@
                   if (lbl.includes("R-Soil")) return `R-Soil Kesimpulan: ${r.rSoilKes !== null ? fmtNum(r.rSoilKes) + " Ω·m" : "-"}`;
                   if (lbl.includes("Gangguan")) return `Gangguan Petir: ${r.ggnCount} kali`;
                   if (lbl.includes("Pentanahan")) return `Pentanahan (${r.rSource}): ${r.rAcuan !== null ? r.rAcuan + " Ω" : "-"}`;
+                  if (lbl.includes(">100 kA")) return `Sambaran >100 kA: ${fmtNum(r.lds100 || 0)} kali${r.lds100PeakKa ? ` (Peak ${r.lds100PeakKa} kA)` : ""}`;
                   return `Sambaran LDS: ${fmtNum(r.lds)}`;
                 }
               }
@@ -7812,6 +7853,7 @@
             <td class="py-2.5 px-3 font-semibold text-slate-300 whitespace-nowrap">${c.rangeTxt}</td>
             <td class="py-2.5 px-3 text-right">${fmtNum(c.count)}</td>
             <td class="py-2.5 px-3 text-right font-bold text-amber-400">${fmtNum(c.lds)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-purple-400">${fmtNum(c.lds100 || 0)}</td>
             <td class="py-2.5 px-3 text-right">${c.avgLds}</td>
             <td class="py-2.5 px-3 text-right font-extrabold text-rose-400">${fmtNum(c.ggn)}</td>
             <td class="py-2.5 px-3 text-right font-bold">${c.ggnPct}%</td>
@@ -7832,6 +7874,7 @@
       }).join("");
 
       const totLds = allRows.reduce((a, r) => a + r.lds, 0);
+      const totLds100 = allRows.reduce((a, r) => a + (r.lds100 || 0), 0);
       const totGgn = allRows.reduce((a, r) => a + r.ggnCount, 0);
       const elevs = allRows.map(r => r.elev).filter(v => v !== null);
       const avgElev = elevs.length ? Math.round(elevs.reduce((a, b) => a + b, 0) / elevs.length) : 0;
@@ -7849,6 +7892,7 @@
           <td colspan="2" class="py-2.5 px-3">TOTAL / RATA-RATA KESELURUHAN</td>
           <td class="py-2.5 px-3 text-right">${fmtNum(allRows.length)}</td>
           <td class="py-2.5 px-3 text-right text-amber-400">${fmtNum(totLds)}</td>
+          <td class="py-2.5 px-3 text-right text-purple-400">${fmtNum(totLds100)}</td>
           <td class="py-2.5 px-3 text-right">${allRows.length ? (totLds / allRows.length).toFixed(1) : "0.0"}</td>
           <td class="py-2.5 px-3 text-right text-rose-400">${fmtNum(totGgn)}</td>
           <td class="py-2.5 px-3 text-right">100.0%</td>
