@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="data/rekap_lds_data.js?v=20261201"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -2536,6 +2537,7 @@
             <input id="anp-data-search" type="text" placeholder="Cari Tower / Penghantar / Temuan..." oninput="renderAnpDataTable()"
                    class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none min-w-[220px]" />
             <button type="button" onclick="exportAnpCsv()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">📥 Export CSV</button>
+            <button type="button" onclick="exportAnpExcel()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00529b] hover:bg-[#003b73] text-white shadow">📊 Download Excel</button>
           </div>
         </div>
         <div class="overflow-x-auto max-h-[540px] rounded-xl border border-slate-800">
@@ -9664,6 +9666,99 @@
       a.href = URL.createObjectURL(blob);
       a.download = `Analisa_Petir_BFO_SF_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+    };
+
+    window.exportAnpExcel = function() {
+      const list = getFilteredAnpRecords();
+      if (!list.length) return;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const headers = ["No", "Tanggal", "ULTG", "Segmen Penghantar", "Line", "No. Tower", "Mode", "Tipe / Tinggi", "kV", "Pentanahan (Ohm)", "Insulator", "Arching Horn (cm)", "Arus (kA)", "di/dt", "Sudut (deg)", "BIL Insulator (kV)", "BIL AH (kV)", "VT Twr Atas (kV)", "VT GSW Atas (kV)", "Kesimpulan BFO", "Kesimpulan SF", "Temuan Lapangan"];
+      const dataRows = list.map((r, idx) => [
+        idx + 1,
+        r.tanggal || "-",
+        r.ultg || "-",
+        r.penghantar || r.tower || "-",
+        r.line || "-",
+        r.noTower || "-",
+        r.modeTinggi || "-",
+        r.tipeLabel || "-",
+        Number(r.kv) || 0,
+        Number(r.R) || 0,
+        Number(r.ins) || 0,
+        Number(r.ah) || 0,
+        Number(r.I) || 0,
+        Number(r.didt) || 0,
+        Number(r.sudut) || 0,
+        Number(r.bilIns) || 0,
+        Number(r.bilAh) || 0,
+        Number(r.rowsBfo?.[1]?.vtTwr ?? 0),
+        Number(r.rowsBfo?.[1]?.vtGsw ?? 0),
+        r.kesBfo || "-",
+        r.kesSf || "-",
+        r.temuanText || "-"
+      ]);
+
+      if (typeof XLSX !== "undefined" && XLSX.utils) {
+        const wb = XLSX.utils.book_new();
+        const bfoCnt = list.filter(r => r.kesBfo === "BFO").length;
+        const sfCnt = list.filter(r => r.kesSf === "SF").length;
+        const ultgMap = {};
+        const yrMap = {};
+        list.forEach(r => {
+          const u = r.ultg || "-";
+          if (!ultgMap[u]) ultgMap[u] = { tot: 0, bfo: 0, nonBfo: 0, sf: 0, nonSf: 0 };
+          ultgMap[u].tot++;
+          if (r.kesBfo === "BFO") ultgMap[u].bfo++; else ultgMap[u].nonBfo++;
+          if (r.kesSf === "SF") ultgMap[u].sf++; else ultgMap[u].nonSf++;
+
+          const y = String(r.tanggal || "").slice(0, 4) || "-";
+          if (!yrMap[y]) yrMap[y] = { tot: 0, bfo: 0, nonBfo: 0, sf: 0, nonSf: 0 };
+          yrMap[y].tot++;
+          if (r.kesBfo === "BFO") yrMap[y].bfo++; else yrMap[y].nonBfo++;
+          if (r.kesSf === "SF") yrMap[y].sf++; else yrMap[y].nonSf++;
+        });
+
+        const sumAoa = [
+          ["RINGKASAN ANALISA PETIR (BFO & SF) — UPT PALEMBANG & BABEL"],
+          ["Tanggal Ekspor", dateStr],
+          [],
+          ["Total Data", "BFO", "NON BFO", "SF", "NON SF"],
+          [list.length, bfoCnt, list.length - bfoCnt, sfCnt, list.length - sfCnt],
+          [],
+          ["REKAPITULASI PER ULTG"],
+          ["ULTG", "Total", "BFO", "NON BFO", "SF", "NON SF"],
+          ...Object.keys(ultgMap).sort().map(u => [u, ultgMap[u].tot, ultgMap[u].bfo, ultgMap[u].nonBfo, ultgMap[u].sf, ultgMap[u].nonSf]),
+          [],
+          ["REKAPITULASI PER TAHUN"],
+          ["Tahun", "Total", "BFO", "NON BFO", "SF", "NON SF"],
+          ...Object.keys(yrMap).sort().map(y => [y, yrMap[y].tot, yrMap[y].bfo, yrMap[y].nonBfo, yrMap[y].sf, yrMap[y].nonSf]),
+        ];
+        const wsSum = XLSX.utils.aoa_to_sheet(sumAoa);
+        wsSum["!cols"] = [{ wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+        XLSX.utils.book_append_sheet(wb, wsSum, "Ringkasan");
+
+        const wsData = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+        wsData["!cols"] = [
+          { wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 36 }, { wch: 10 }, { wch: 16 },
+          { wch: 11 }, { wch: 22 }, { wch: 7 }, { wch: 15 }, { wch: 10 }, { wch: 14 },
+          { wch: 11 }, { wch: 9 }, { wch: 10 }, { wch: 16 }, { wch: 13 }, { wch: 16 },
+          { wch: 16 }, { wch: 15 }, { wch: 14 }, { wch: 52 }
+        ];
+        XLSX.utils.book_append_sheet(wb, wsData, "Data Analisa BFO & SF");
+        XLSX.writeFile(wb, `Analisa_Petir_BFO_SF_${dateStr}.xlsx`);
+      } else {
+        // Fallback Excel XML (SpreadsheetML) if CDN offline
+        const esc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const xmlRows = [headers, ...dataRows].map((row, rIdx) =>
+          `<Row>${row.map(c => `<Cell><Data ss:Type="${typeof c === "number" && rIdx > 0 ? "Number" : "String"}">${esc(c)}</Data></Cell>`).join("")}</Row>`
+        ).join("");
+        const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Data Analisa BFO &amp; SF"><Table>${xmlRows}</Table></Worksheet></Workbook>`;
+        const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Analisa_Petir_BFO_SF_${dateStr}.xls`;
+        a.click();
+      }
     };
 
     window.refreshAnalisaPetirView = function() {
