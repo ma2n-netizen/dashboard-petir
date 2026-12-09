@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Evaluasi &amp; Analisa Petir Transmisi — UPT Palembang &amp; Babel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M36 8L14 36h15l-3 20 24-28H35l1-20z' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
@@ -3508,11 +3509,11 @@
           const induk = (r[4] || "").trim();
           const tower = (r[5] || "").trim();
           if (!induk || !tower) continue;
-          const cnt = Math.round(parseNum(r[8], 0));
-          const cntNeg = Math.round(parseNum(r[9], 0));
-          const cntPos = Math.round(parseNum(r[10], 0));
-          const minKa = parseNum(r[13], 0);
-          const maxKa = parseNum(r[14], 0);
+          const cnt = Math.round(parseFloatSafe(r[8]));
+          const cntNeg = Math.round(parseFloatSafe(r[9]));
+          const cntPos = Math.round(parseFloatSafe(r[10]));
+          const minKa = parseFloatSafe(r[13]);
+          const maxKa = parseFloatSafe(r[14]);
           const peakKa = Math.round(Math.max(Math.abs(minKa), Math.abs(maxKa)) * 10) / 10;
           lds100Records.push({ u: ultg, i: induk, n: tower, c: cnt, cn: cntNeg, cp: cntPos, pka: peakKa });
         }
