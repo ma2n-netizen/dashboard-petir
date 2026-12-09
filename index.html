@@ -864,11 +864,20 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1.5">📅 Filter Tahun</label>
-          <select id="ggn-year" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-rose-500">
-            <option value="ALL">Semua Tahun (2021–2026)</option>
-          </select>
+        <div id="ggn-year-wrap" class="relative">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1.5">📅 Filter Tahun (Multi)</label>
+          <button id="ggn-year-btn" type="button"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-rose-500 flex items-center justify-between gap-2 text-left">
+            <span id="ggn-year-label" class="truncate">Semua Tahun (2021–2026)</span>
+            <span class="text-slate-400 text-xs shrink-0">▼</span>
+          </button>
+          <div id="ggn-year-menu" class="hidden absolute left-0 right-0 mt-1.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl z-40 space-y-2">
+            <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800 text-[11px]">
+              <button type="button" id="ggn-year-all" class="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white font-bold transition">Semua</button>
+              <button type="button" id="ggn-year-clear" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">Reset</button>
+            </div>
+            <div id="ggn-year-list" class="max-h-52 overflow-y-auto space-y-1 text-xs"></div>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1.5">🗓️ Filter Bulan</label>
@@ -882,11 +891,22 @@
             <option value="ALL">Semua ULTG</option>
           </select>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">⚡ Filter Penghantar</label>
-          <select id="ggn-induk" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500">
-            <option value="ALL">Semua Penghantar</option>
-          </select>
+        <div id="ggn-induk-wrap" class="relative">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">⚡ Filter Penghantar (Multi)</label>
+          <button id="ggn-induk-btn" type="button"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-semibold focus:outline-none focus:border-rose-500 flex items-center justify-between gap-2 text-left">
+            <span id="ggn-induk-label" class="truncate">Semua Penghantar</span>
+            <span class="text-slate-400 text-xs shrink-0">▼</span>
+          </button>
+          <div id="ggn-induk-menu" class="hidden absolute left-0 right-0 mt-1.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl z-40 space-y-2 min-w-[260px]">
+            <input id="ggn-induk-search" type="text" placeholder="Cari penghantar..."
+                   class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-500" />
+            <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800 text-[11px]">
+              <button type="button" id="ggn-induk-all" class="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white font-bold transition">Pilih Semua</button>
+              <button type="button" id="ggn-induk-clear" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold transition">Kosongkan</button>
+            </div>
+            <div id="ggn-induk-list" class="max-h-60 overflow-y-auto space-y-1 text-xs"></div>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5">🛡️ Proteksi Terpasang</label>
@@ -2956,10 +2976,10 @@
 
     // State Tab 2: Gangguan Petir
     const ggnState = {
-      year: "ALL",
+      years: new Set(),
       month: "ALL",
       ultg: "ALL",
-      induk: "ALL",
+      induks: new Set(),
       prot: "ALL",
       mode: "unique",
       search: ""
@@ -4270,11 +4290,48 @@
     /* ===================================================================== */
     /* TAB 2 LOGIC: GANGGUAN PETIR (SHEET: LIST GGN DAMPAK)                  */
     /* ===================================================================== */
+    function updateGgnMultiLabels(allYears, allInduks) {
+      const yLbl = document.getElementById("ggn-year-label");
+      const yBtn = document.getElementById("ggn-year-btn");
+      if (yLbl) {
+        if (ggnState.years.size === 0 || (allYears && ggnState.years.size === allYears.length)) {
+          const spanTxt = allYears && allYears.length ? `${allYears[0]}–${allYears[allYears.length - 1]}` : "2021–2026";
+          yLbl.textContent = `Semua Tahun (${spanTxt})`;
+          if (yBtn) yBtn.title = yLbl.textContent;
+        } else {
+          const arr = Array.from(ggnState.years).sort();
+          yLbl.textContent = arr.length <= 3 ? `Tahun ${arr.join(", ")}` : `${arr.length} Tahun Dipilih`;
+          if (yBtn) yBtn.title = `Tahun ${arr.join(", ")}`;
+        }
+      }
+      const iLbl = document.getElementById("ggn-induk-label");
+      const iBtn = document.getElementById("ggn-induk-btn");
+      if (iLbl) {
+        const totI = allInduks ? allInduks.length : 0;
+        if (ggnState.induks.size === 0) {
+          iLbl.textContent = totI ? `Semua Penghantar (${totI})` : "Semua Penghantar";
+          if (iBtn) iBtn.title = iLbl.textContent;
+        } else if (ggnState.induks.size === 1) {
+          const only = Array.from(ggnState.induks)[0];
+          iLbl.textContent = only;
+          if (iBtn) iBtn.title = only;
+        } else {
+          const arr = Array.from(ggnState.induks).sort();
+          iLbl.textContent = `${arr.length} Penghantar Dipilih`;
+          if (iBtn) iBtn.title = arr.join("\n");
+        }
+      }
+    }
+
     function populateGgnFilters() {
       const years = Array.from(new Set(allGgnRecords.map(r => r.y))).sort((a, b) => a - b);
+      // Prune invalid years
+      for (const y of Array.from(ggnState.years)) {
+        if (!years.map(String).includes(String(y))) ggnState.years.delete(y);
+      }
       const monthsInYear = new Set(
         allGgnRecords
-          .filter(r => ggnState.year === "ALL" || String(r.y) === String(ggnState.year))
+          .filter(r => ggnState.years.size === 0 || ggnState.years.has(String(r.y)))
           .map(r => r.m)
       );
       const ultgs = Array.from(new Set(allGgnRecords.map(r => r.u).filter(Boolean))).sort();
@@ -4286,17 +4343,33 @@
             .filter(Boolean)
         )
       ).sort();
+      // Prune invalid induks when ULTG changes
+      for (const ind of Array.from(ggnState.induks)) {
+        if (!induks.includes(ind)) ggnState.induks.delete(ind);
+      }
 
-      const selYear = document.getElementById("ggn-year");
-      selYear.innerHTML = `<option value="ALL">Semua Tahun (${years.join("–")})</option>`;
-      years.forEach(y => {
-        const opt = document.createElement("option");
-        opt.value = String(y);
-        opt.textContent = `Tahun ${y}`;
-        selYear.appendChild(opt);
-      });
-      selYear.value = years.map(String).includes(String(ggnState.year)) ? String(ggnState.year) : "ALL";
-      ggnState.year = selYear.value;
+      // Render Year Checklist
+      const yList = document.getElementById("ggn-year-list");
+      if (yList) {
+        yList.innerHTML = years.map(y => {
+          const ys = String(y);
+          const chk = ggnState.years.has(ys) ? "checked" : "";
+          return `
+            <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-800/80 cursor-pointer select-none">
+              <input type="checkbox" class="ggn-year-cb accent-rose-500 rounded" value="${ys}" ${chk} />
+              <span class="text-slate-200 font-semibold">Tahun ${ys}</span>
+            </label>
+          `;
+        }).join("");
+        yList.querySelectorAll(".ggn-year-cb").forEach(cb => {
+          cb.addEventListener("change", () => {
+            if (cb.checked) ggnState.years.add(cb.value);
+            else ggnState.years.delete(cb.value);
+            updateGgnMultiLabels(years, induks);
+            refreshGgnView();
+          });
+        });
+      }
 
       const selMonth = document.getElementById("ggn-month");
       const selExtraMonth = document.getElementById("ggn-extra-month");
@@ -4352,16 +4425,31 @@
       selUltg.value = ultgs.includes(ggnState.ultg) ? ggnState.ultg : "ALL";
       ggnState.ultg = selUltg.value;
 
-      const selInduk = document.getElementById("ggn-induk");
-      selInduk.innerHTML = `<option value="ALL">Semua Penghantar (${induks.length})</option>`;
-      induks.forEach(ind => {
-        const opt = document.createElement("option");
-        opt.value = ind;
-        opt.textContent = ind;
-        selInduk.appendChild(opt);
-      });
-      selInduk.value = induks.includes(ggnState.induk) ? ggnState.induk : "ALL";
-      ggnState.induk = selInduk.value;
+      // Render Penghantar Checklist
+      const iList = document.getElementById("ggn-induk-list");
+      const qInd = (document.getElementById("ggn-induk-search")?.value || "").trim().toLowerCase();
+      if (iList) {
+        iList.innerHTML = induks.map(ind => {
+          const chk = ggnState.induks.has(ind) ? "checked" : "";
+          const hide = qInd && !ind.toLowerCase().includes(qInd) ? "hidden" : "";
+          return `
+            <label class="ggn-induk-item ${hide} flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-800/80 cursor-pointer select-none" data-induk="${escapeHtml(ind.toLowerCase())}">
+              <input type="checkbox" class="ggn-induk-cb accent-rose-500 rounded shrink-0" value="${escapeHtml(ind)}" ${chk} />
+              <span class="text-slate-200 font-medium truncate" title="${escapeHtml(ind)}">${escapeHtml(ind)}</span>
+            </label>
+          `;
+        }).join("");
+        iList.querySelectorAll(".ggn-induk-cb").forEach(cb => {
+          cb.addEventListener("change", () => {
+            if (cb.checked) ggnState.induks.add(cb.value);
+            else ggnState.induks.delete(cb.value);
+            updateGgnMultiLabels(years, induks);
+            refreshGgnView();
+          });
+        });
+      }
+
+      updateGgnMultiLabels(years, induks);
     }
 
     let ggnProtCacheLen = -1;
@@ -4434,18 +4522,19 @@
 
     function refreshGgnView() {
       const filtered = allGgnRecords.filter(r => {
-        if (ggnState.year !== "ALL" && String(r.y) !== String(ggnState.year)) return false;
+        if (ggnState.years.size > 0 && !ggnState.years.has(String(r.y))) return false;
         if (ggnState.month !== "ALL" && String(r.m) !== String(ggnState.month)) return false;
         if (ggnState.ultg !== "ALL" && r.u !== ggnState.ultg) return false;
-        if (ggnState.induk !== "ALL" && r.i !== ggnState.induk) return false;
+        if (ggnState.induks.size > 0 && !ggnState.induks.has(r.i)) return false;
         if (!matchesGgnProt(r, ggnState.prot)) return false;
         return true;
       });
 
-      const yrTxt = ggnState.year === "ALL" ? "Semua Tahun" : `Tahun ${ggnState.year}`;
+      const yrTxt = ggnState.years.size === 0 ? "Semua Tahun" : `Tahun ${Array.from(ggnState.years).sort().join(", ")}`;
       const moTxt = ggnState.month === "ALL" ? "Semua Bulan" : `Bulan ${NAMA_BULAN[Number(ggnState.month)]}`;
+      const indTxt = ggnState.induks.size > 0 ? ` • ${ggnState.induks.size === 1 ? Array.from(ggnState.induks)[0] : ggnState.induks.size + " Penghantar"}` : "";
       const prTxt = ggnState.prot !== "ALL" ? ` • ${GGN_PROT_LABELS[ggnState.prot] || ggnState.prot}` : "";
-      document.getElementById("ggn-filter-badge").textContent = `${yrTxt} • ${moTxt}${prTxt}`;
+      document.getElementById("ggn-filter-badge").textContent = `${yrTxt} • ${moTxt}${indTxt}${prTxt}`;
 
       const uniqIncidentMap = new Map();
       const indukMap = new Map();
@@ -4564,8 +4653,9 @@
             if (el && el.length > 0) {
               const clicked = currentGgnIndukList[el[0].index]?.induk;
               if (clicked) {
-                ggnState.induk = ggnState.induk === clicked ? "ALL" : clicked;
-                document.getElementById("ggn-induk").value = ggnState.induk;
+                if (ggnState.induks.size === 1 && ggnState.induks.has(clicked)) ggnState.induks.clear();
+                else { ggnState.induks.clear(); ggnState.induks.add(clicked); }
+                populateGgnFilters();
                 refreshGgnView();
               }
             }
@@ -4583,7 +4673,7 @@
 
       // Chart 2 GGN: Trend per Tahun/Bulan
       const periodMap = new Map();
-      const useMonthly = ggnState.year !== "ALL";
+      const useMonthly = ggnState.years.size === 1;
       for (const r of filtered) {
         const key = useMonthly ? `${NAMA_BULAN_PENDEK[r.m]} ${r.y}` : String(r.y);
         if (!periodMap.has(key)) periodMap.set(key, new Set());
@@ -4679,7 +4769,7 @@
 
       const baseFiltered = allGgnRecords.filter(r => {
         if (ggnState.ultg !== "ALL" && r.u !== ggnState.ultg) return false;
-        if (ggnState.induk !== "ALL" && r.i !== ggnState.induk) return false;
+        if (ggnState.induks.size > 0 && !ggnState.induks.has(r.i)) return false;
         if (!matchesGgnProt(r, ggnState.prot)) return false;
         return true;
       });
@@ -5013,8 +5103,9 @@
           onClick: (evt, elems) => {
             if (elems.length > 0 && indRows[elems[0].index]) {
               const clicked = indRows[elems[0].index].induk;
-              ggnState.induk = ggnState.induk === clicked ? "ALL" : clicked;
-              document.getElementById("ggn-induk").value = ggnState.induk;
+              if (ggnState.induks.size === 1 && ggnState.induks.has(clicked)) ggnState.induks.clear();
+              else { ggnState.induks.clear(); ggnState.induks.add(clicked); }
+              populateGgnFilters();
               refreshGgnView();
             }
           },
@@ -5829,16 +5920,55 @@
     document.getElementById("table-search").addEventListener("input", (e) => { state.searchQuery = e.target.value; renderTables(); });
 
     // Event Listeners Tab 2 (Gangguan Petir)
-    document.getElementById("ggn-year").addEventListener("change", (e) => { ggnState.year = e.target.value; populateGgnFilters(); refreshGgnView(); });
+    document.getElementById("ggn-year-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("ggn-induk-menu")?.classList.add("hidden");
+      document.getElementById("ggn-year-menu")?.classList.toggle("hidden");
+    });
+    document.getElementById("ggn-induk-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("ggn-year-menu")?.classList.add("hidden");
+      document.getElementById("ggn-induk-menu")?.classList.toggle("hidden");
+      document.getElementById("ggn-induk-search")?.focus();
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#ggn-year-wrap")) document.getElementById("ggn-year-menu")?.classList.add("hidden");
+      if (!e.target.closest("#ggn-induk-wrap")) document.getElementById("ggn-induk-menu")?.classList.add("hidden");
+    });
+    document.getElementById("ggn-year-all")?.addEventListener("click", () => {
+      ggnState.years.clear();
+      populateGgnFilters(); refreshGgnView();
+    });
+    document.getElementById("ggn-year-clear")?.addEventListener("click", () => {
+      ggnState.years.clear();
+      populateGgnFilters(); refreshGgnView();
+    });
+    document.getElementById("ggn-induk-all")?.addEventListener("click", () => {
+      document.querySelectorAll("#ggn-induk-list .ggn-induk-item:not(.hidden) .ggn-induk-cb").forEach(cb => {
+        cb.checked = true;
+        ggnState.induks.add(cb.value);
+      });
+      populateGgnFilters(); refreshGgnView();
+    });
+    document.getElementById("ggn-induk-clear")?.addEventListener("click", () => {
+      ggnState.induks.clear();
+      populateGgnFilters(); refreshGgnView();
+    });
+    document.getElementById("ggn-induk-search")?.addEventListener("input", (e) => {
+      const q = (e.target.value || "").trim().toLowerCase();
+      document.querySelectorAll("#ggn-induk-list .ggn-induk-item").forEach(el => {
+        el.classList.toggle("hidden", Boolean(q) && !(el.dataset.induk || "").includes(q));
+      });
+    });
     document.getElementById("ggn-month").addEventListener("change", (e) => { ggnState.month = e.target.value; populateGgnFilters(); refreshGgnView(); });
-    document.getElementById("ggn-ultg").addEventListener("change", (e) => { ggnState.ultg = e.target.value; ggnState.induk = "ALL"; populateGgnFilters(); refreshGgnView(); });
-    document.getElementById("ggn-induk").addEventListener("change", (e) => { ggnState.induk = e.target.value; refreshGgnView(); });
+    document.getElementById("ggn-ultg").addEventListener("change", (e) => { ggnState.ultg = e.target.value; ggnState.induks.clear(); populateGgnFilters(); refreshGgnView(); });
     document.getElementById("ggn-prot")?.addEventListener("change", (e) => { ggnState.prot = e.target.value; refreshGgnView(); });
     document.getElementById("ggn-mode").addEventListener("change", (e) => { ggnState.mode = e.target.value; refreshGgnView(); });
     document.getElementById("btn-reset-ggn").addEventListener("click", () => {
-      ggnState.year = "ALL"; ggnState.month = "ALL"; ggnState.ultg = "ALL"; ggnState.induk = "ALL"; ggnState.prot = "ALL"; ggnState.mode = "unique";
+      ggnState.years.clear(); ggnState.month = "ALL"; ggnState.ultg = "ALL"; ggnState.induks.clear(); ggnState.prot = "ALL"; ggnState.mode = "unique";
       document.getElementById("ggn-mode").value = "unique";
       if (document.getElementById("ggn-prot")) document.getElementById("ggn-prot").value = "ALL";
+      if (document.getElementById("ggn-induk-search")) document.getElementById("ggn-induk-search").value = "";
       populateGgnFilters(); refreshGgnView();
     });
     document.getElementById("ggn-tab-btn-induk").addEventListener("click", () => {
@@ -7101,7 +7231,7 @@
     function initSearchableSelects() {
       const ids = [
         "filter-year", "filter-month", "filter-ultg", "filter-induk", "filter-metric",
-        "ggn-year", "ggn-month", "ggn-ultg", "ggn-induk", "ggn-mode",
+        "ggn-month", "ggn-ultg", "ggn-mode",
         "prot-ultg", "prot-induk", "prot-type", "prot-contract",
         "tanah-ultg", "tanah-induk", "tanah-ns-st", "tanah-ns-kat", "tanah-rsoil-ukur", "tanah-rsoil",
         "eval-ultg", "eval-induk", "eval-year",
