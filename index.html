@@ -1986,35 +1986,53 @@
       </div>
     </section>
 
-    <!-- 6 KPI CARDS EVALUASI KERAWANAN -->
+    <!-- 6 KPI CARDS EVALUASI KERAWANAN (KLIK UNTUK FILTER DASHBOARD) -->
     <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-slate-400">
-        <div class="text-[11px] font-bold uppercase text-slate-400">Total Tower Segmen</div>
+      <div id="eval-card-ALL" data-evkpi="ALL" onclick="setEvalKpiFilter('ALL')" title="Klik untuk menampilkan semua tower segmen"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-slate-400 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Total Tower Segmen</span><span class="text-[10px] opacity-60">Semua</span>
+        </div>
         <div id="eval-kpi-towers" class="text-2xl font-extrabold text-white mt-1">0</div>
         <div id="eval-kpi-towers-sub" class="text-[11px] text-slate-400 mt-0.5">-</div>
       </div>
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-500">
-        <div class="text-[11px] font-bold uppercase text-slate-400">Total Sambaran LDS</div>
+      <div id="eval-card-LDS" data-evkpi="LDS" onclick="setEvalKpiFilter('LDS')" title="Klik untuk filter & urutkan dari Sambaran LDS tertinggi"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-amber-500 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Total Sambaran LDS</span><span class="text-[10px] text-amber-400">⚡ Filter</span>
+        </div>
         <div id="eval-kpi-lds" class="text-2xl font-extrabold text-amber-400 mt-1">0</div>
         <div id="eval-kpi-lds-sub" class="text-[11px] text-slate-400 mt-0.5">Akumulasi koridor</div>
       </div>
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-rose-500">
-        <div class="text-[11px] font-bold uppercase text-slate-400">Gangguan Petir</div>
+      <div id="eval-card-GGN" data-evkpi="GGN" onclick="setEvalKpiFilter('GGN')" title="Klik untuk filter khusus tower yang pernah Gangguan Petir"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-rose-500 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Gangguan Petir</span><span class="text-[10px] text-rose-400">🌩️ Filter</span>
+        </div>
         <div id="eval-kpi-ggn" class="text-2xl font-extrabold text-rose-400 mt-1">0</div>
         <div id="eval-kpi-ggn-sub" class="text-[11px] text-slate-400 mt-0.5">0 Titik terdampak</div>
       </div>
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-sky-500">
-        <div class="text-[11px] font-bold uppercase text-slate-400">R-Soil Rata-Rata</div>
+      <div id="eval-card-RSOIL" data-evkpi="RSOIL" onclick="setEvalKpiFilter('RSOIL')" title="Klik untuk filter khusus tower R-Soil tinggi (≥200 Ω·m)"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-sky-500 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>R-Soil Rata-Rata</span><span class="text-[10px] text-sky-400">🌍 Filter</span>
+        </div>
         <div id="eval-kpi-rsoil" class="text-2xl font-extrabold text-sky-400 mt-1">0 Ω·m</div>
         <div id="eval-kpi-rsoil-sub" class="text-[11px] text-slate-400 mt-0.5">Prioritas Ukur Pe → FAO</div>
       </div>
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-cyan-500">
-        <div class="text-[11px] font-bold uppercase text-slate-400">Pentanahan Rata-Rata</div>
+      <div id="eval-card-R_DESC" data-evkpi="R_DESC" onclick="setEvalKpiFilter('R_DESC')" title="Klik untuk mengurutkan dari nilai Pentanahan tertinggi"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-cyan-500 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Pentanahan Rata-Rata</span><span class="text-[10px] text-cyan-400">↕ Urutkan</span>
+        </div>
         <div id="eval-kpi-r" class="text-2xl font-extrabold text-cyan-400 mt-1">0 Ω</div>
         <div id="eval-kpi-r-sub" class="text-[11px] text-slate-400 mt-0.5">Prioritas CT Ring → NS</div>
       </div>
-      <div class="glass-card rounded-2xl p-4 border-l-4 border-l-orange-500">
-        <div class="text-[11px] font-bold uppercase text-slate-400">Pentanahan Buruk</div>
+      <div id="eval-card-BURUK" data-evkpi="BURUK" onclick="setEvalKpiFilter('BURUK')" title="Klik untuk filter khusus tower Pentanahan BURUK"
+           class="eval-kpi-card glass-card rounded-2xl p-4 border-l-4 border-l-orange-500 cursor-pointer transition hover:shadow-lg hover:-translate-y-0.5 select-none">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <span>Pentanahan Buruk</span><span class="text-[10px] text-orange-400">⚠️ Filter</span>
+        </div>
         <div id="eval-kpi-buruk" class="text-2xl font-extrabold text-orange-400 mt-1">0</div>
         <div id="eval-kpi-buruk-sub" class="text-[11px] text-slate-400 mt-0.5">0% (GI &lt;3Ω • Tengah ≤10Ω)</div>
       </div>
@@ -7943,17 +7961,53 @@
       refreshEvalView();
     };
 
+    window.setEvalKpiFilter = function(mode) {
+      evalState.kpiFilter = (mode === "ALL" || evalState.kpiFilter === mode) ? "ALL" : mode;
+      refreshEvalView();
+    };
+
     function refreshEvalView() {
       if (!document.getElementById("view-eval")) return;
       const { allRows, viewRows, clusters, uniqGgnCount, dampakGgnCount } = buildEvalDataset();
-      currentEvalRows = viewRows;
+      const kf = evalState.kpiFilter || "ALL";
+      const kpiFilterLabels = {
+        ALL: "",
+        LDS: "Filter: Sambaran LDS >0",
+        GGN: "Filter: Pernah Gangguan Petir",
+        RSOIL: "Filter: R-Soil Tinggi (≥200 Ω·m)",
+        R_DESC: "Urutan: Pentanahan Tertinggi",
+        BURUK: "Filter: Pentanahan BURUK"
+      };
+
+      let displayRows = viewRows.slice();
+      if (kf === "LDS") displayRows = displayRows.filter(r => (r.lds || 0) > 0);
+      else if (kf === "GGN") displayRows = displayRows.filter(r => (r.ggnCount || 0) > 0);
+      else if (kf === "RSOIL") displayRows = displayRows.filter(r => r.rSoilKes !== null && r.rSoilKes >= 200);
+      else if (kf === "BURUK") displayRows = displayRows.filter(r => r.isBuruk);
+
+      let tableRows = displayRows.slice();
+      if (kf === "LDS") tableRows.sort((a, b) => (b.lds || 0) - (a.lds || 0));
+      else if (kf === "GGN") tableRows.sort((a, b) => (b.ggnCount || 0) - (a.ggnCount || 0) || (b.rAcuan || 0) - (a.rAcuan || 0));
+      else if (kf === "RSOIL") tableRows.sort((a, b) => (b.rSoilKes || 0) - (a.rSoilKes || 0));
+      else if (kf === "R_DESC" || kf === "BURUK") tableRows.sort((a, b) => (b.rAcuan ?? -1) - (a.rAcuan ?? -1));
+
+      // Highlight active KPI card
+      document.querySelectorAll(".eval-kpi-card").forEach(card => {
+        const isAct = card.dataset.evkpi === kf && kf !== "ALL";
+        card.classList.toggle("ring-2", isAct);
+        card.classList.toggle("ring-orange-500", isAct);
+        card.classList.toggle("shadow-xl", isAct);
+      });
+
+      currentEvalRows = tableRows;
       currentEvalClusters = clusters;
 
       const yrTxt = evalState.year === "ALL" ? "Semua Tahun" : `Tahun ${evalState.year}`;
       const clTxt = evalState.cluster === "ALL" ? "5 Cluster" : evalState.cluster;
-      document.getElementById("eval-filter-badge").textContent = `${evalState.induk || "-"} • ${yrTxt} • ${clTxt}`;
+      const kfTxt = kpiFilterLabels[kf] ? ` • ${kpiFilterLabels[kf]}` : "";
+      document.getElementById("eval-filter-badge").textContent = `${evalState.induk || "-"} • ${yrTxt} • ${clTxt}${kfTxt}`;
       document.getElementById("eval-chart-title").textContent =
-        `Evaluasi Gangguan Petir Segmen ${evalState.induk || "-"} (${fmtNum(viewRows.length)} Tower • ${clTxt} • ${yrTxt})`;
+        `Evaluasi Gangguan Petir Segmen ${evalState.induk || "-"} (${fmtNum(displayRows.length)} Tower • ${clTxt} • ${yrTxt}${kfTxt})`;
 
       const totTwr = viewRows.length;
       const totLds = viewRows.reduce((a, r) => a + r.lds, 0);
@@ -7990,10 +8044,10 @@
         `;
       }
 
-      renderEvalCharts(viewRows);
+      renderEvalCharts(displayRows);
       renderEvalClusterMatrix(clusters, allRows);
       buildEvalWaSummary(viewRows, clusters, { totTwr, totLds, uniqGgnCount, dampakGgnCount, avgRSoil, avgR, burukCnt, burukPct, yrTxt, clTxt });
-      renderEvalTable(viewRows);
+      renderEvalTable(tableRows);
     }
 
     function renderEvalCharts(rows) {
