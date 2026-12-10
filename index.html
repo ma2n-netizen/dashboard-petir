@@ -8824,20 +8824,10 @@
       const merged = [];
       for (const r of localRecs) {
         if (r && r.id && !seen.has(r.id)) {
+          // Abaikan cache bfo_* lama agar tidak menimpa data terbaru dari ANP_SEED_RECORDS
+          if (String(r.id).startsWith("bfo_") || seedById.has(r.id)) continue;
           seen.add(r.id);
-          const seedRef = seedById.get(r.id);
-          if (seedRef) {
-            merged.push(normalizeAnpRecord({
-              ...r,
-              ultg: seedRef.ultg,
-              penghantar: seedRef.penghantar,
-              line: seedRef.line,
-              noTower: seedRef.noTower,
-              tower: seedRef.tower
-            }));
-          } else {
-            merged.push(normalizeAnpRecord(r));
-          }
+          merged.push(normalizeAnpRecord(r));
         }
       }
       if (Array.isArray(ANP_SEED_RECORDS)) {
@@ -8848,6 +8838,11 @@
           }
         }
       }
+      // Bersihkan cache bfo_* lama dari localStorage agar hanya menyimpan input manual user
+      try {
+        const customOnly = merged.filter(r => r && r.id && !String(r.id).startsWith("bfo_") && !seedById.has(r.id));
+        localStorage.setItem(ANP_STORAGE_KEY, JSON.stringify(customOnly));
+      } catch (_) {}
       anpState.records = merged;
       const b1 = document.getElementById("badge-nav-analisa");
       const b2 = document.getElementById("anp-data-count-pill");
