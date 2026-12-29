@@ -8859,6 +8859,45 @@
       return `ULTG ${u}`;
     }
 
+    function resolveOfficialTowerRef(rawTower, penghantar, noTower) {
+      if (typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords) || !allTanahRecords.length) {
+        return "";
+      }
+      const raw = String(rawTower || "").trim();
+      if (raw) {
+        const exact = allTanahRecords.find(x => String(x.t || "").trim().toUpperCase() === raw.toUpperCase());
+        if (exact?.t) return exact.t;
+      }
+      const numMatch = String(noTower || raw || "").match(/#?\s*0*(\d+[A-Za-z]?)\b(?!.*#\s*\d)/);
+      const numTok = numMatch ? numMatch[1].toUpperCase() : "";
+      if (!numTok) return "";
+      const numInt = numTok.replace(/^0+/, "") || "0";
+      const segClean = String(penghantar || raw || "")
+        .replace(/^TRS\s*\d+\s*KV\s+/i, "")
+        .replace(/\s*\((?:2\s*LINE|LINE\s*[12])\)\s*/ig, "")
+        .replace(/•.*$/, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase();
+      if (!segClean) return "";
+      const segTokens = segClean.split(/[\s-]+/).filter(w => w.length >= 3);
+      const numRe = new RegExp(`#\\s*0*${numInt}\\b`, "i");
+      const byExactSeg = allTanahRecords.find(x => {
+        const s = String(x.i || x.s || "").toUpperCase();
+        const t = String(x.t || "").toUpperCase();
+        return (s.includes(segClean) || t.includes(segClean)) && numRe.test(t);
+      });
+      if (byExactSeg?.t) return byExactSeg.t;
+      if (segTokens.length >= 2) {
+        const byTokens = allTanahRecords.find(x => {
+          const hay = `${x.i || ""} ${x.s || ""} ${x.t || ""}`.toUpperCase();
+          return segTokens.every(tok => hay.includes(tok)) && numRe.test(String(x.t || ""));
+        });
+        if (byTokens?.t) return byTokens.t;
+      }
+      return "";
+    }
+
     function normalizeAnpRecord(rec) {
       if (!rec || typeof rec !== "object") return rec;
       const out = { ...rec };
@@ -8874,6 +8913,10 @@
         out.penghantar = stripParenLine(out.penghantar);
         out.line = normalizeAnpLine(out.line, out.lineMode);
         out.noTower = formatAnpTowerNums(out.noTower);
+        if (!out.towerRef) {
+          const resolved = resolveOfficialTowerRef(out.tower, out.penghantar, out.noTower);
+          if (resolved) out.towerRef = resolved;
+        }
         out.tower = `${out.penghantar} (${out.line}) • ${out.noTower}`;
         return out;
       }
@@ -8937,6 +8980,8 @@
       out.penghantar = penghantar || "-";
       out.line = line || "-";
       out.noTower = noTower || "-";
+      const resolvedRef = resolveOfficialTowerRef(out.towerRef || raw, out.penghantar, out.noTower);
+      if (resolvedRef) out.towerRef = resolvedRef;
       out.tower = out.noTower !== "-" ? `${out.penghantar} (${out.line}) • ${out.noTower}` : raw;
       return out;
     }
@@ -9532,7 +9577,7 @@
         const rows = sorted.map((r, idx) => {
           const num = String(r.noTower || "").replace(/^T\./i, "");
           const phtClean = String(r.penghantar || "").replace(/^TRS\s*\d+\s*KV\s+/i, "").trim();
-          const towerRef = r.towerRef || `TOWER SUTT ${r.kv} kV ${phtClean} #${num}`;
+          const towerRef = r.towerRef || resolveOfficialTowerRef(r.tower, r.penghantar, r.noTower) || `TOWER SUTT ${r.kv} kV ${phtClean} #${num}`;
           return [
             idx + 1, r.tanggal, r.ultg || "-", r.penghantar || "-", r.line || "-",
             towerRef, r.noTower || "-", r.modeTinggi || "Otomatis", r.tipeLabel || "-",
@@ -9585,15 +9630,16 @@
 
     window.saveAnalisaPetirRecord = function() {
       const res = calculateAnalisaPetir();
-      const isEdit = Boolean(anpState.editingId);
-      const existing = isEdit ? anpState.records.find(r => String(r.id) === String(anpState.editingId)) : null;
+      let targetId = anpState.editingId;
+      let existing = targetId ? anpState.records.find(r => String(r.id) === String(targetId)) : null;
+      const officialRef = resolveOfficialTowerRef(res.tower, existing?.penghantar, existing?.noTower);
       const rec = normalizeAnpRecord({
         ...res,
         id: existing ? existing.id : res.id,
         ultg: (res.ultg && res.ultg !== "-") ? res.ultg : (existing?.ultg && existing.ultg !== "-" ? existing.ultg : undefined),
         penghantar: existing?.penghantar || res.penghantar,
         noTower: existing?.noTower || res.noTower,
-        towerRef: existing?.towerRef || res.towerRef,
+        towerRef: officialRef || existing?.towerRef || res.towerRef,
         edited: true,
         lineMode: anpState.lineMode,
         temuanL1: getAnpTemuanText("l1"),
@@ -9602,12 +9648,33 @@
       rec.temuanText = rec.lineMode === "LINE 1 DAN 2"
         ? `L1: ${rec.temuanL1} | L2: ${rec.temuanL2}`
         : `${rec.lineMode}: ${rec.temuanL1}`;
-      if (isEdit && existing) {
+
+      // Cegah duplikasi jika user klik Simpan setelah View atau untuk tanggal+penghantar+tower yang sama
+      if (!existing) {
+        const dupIdx = anpState.records.findIndex(r =>
+          String(r.tanggal || "") === String(rec.tanggal || "") &&
+          String(r.penghantar || "").toUpperCase() === String(rec.penghantar || "").toUpperCase() &&
+          String(r.noTower || "").toUpperCase() === String(rec.noTower || "").toUpperCase()
+        );
+        if (dupIdx !== -1) {
+          const okReplace = window.confirm(
+            `Data untuk ${rec.tanggal} • ${rec.penghantar} (${rec.noTower}) sudah ada.\nKlik OK untuk memperbarui (menimpa) data yang lama, atau Cancel untuk menambah baris baru.`
+          );
+          if (okReplace) {
+            rec.id = anpState.records[dupIdx].id;
+            anpState.records[dupIdx] = rec;
+            existing = rec;
+          }
+        }
+      }
+
+      const isEdit = Boolean(existing);
+      if (anpState.editingId) {
         const idx = anpState.records.findIndex(r => String(r.id) === String(anpState.editingId));
         if (idx !== -1) anpState.records[idx] = rec;
         else anpState.records.unshift(rec);
         cancelAnpEdit();
-      } else {
+      } else if (!isEdit) {
         anpState.records.unshift(rec);
       }
       saveAnpRecordsToStorage();
@@ -9789,9 +9856,10 @@
 
       const elTower = document.getElementById("anp-tower");
       if (elTower) {
-        const twrLabel = (rec.tower && rec.tower !== "-")
+        const resolvedRef = rec.towerRef || resolveOfficialTowerRef(rec.tower, rec.penghantar, rec.noTower);
+        const twrLabel = resolvedRef || ((rec.tower && rec.tower !== "-")
           ? rec.tower
-          : [rec.penghantar, rec.noTower].filter(v => v && v !== "-").join(" ");
+          : [rec.penghantar, rec.noTower].filter(v => v && v !== "-").join(" "));
         elTower.value = twrLabel || "-";
       }
 
