@@ -2229,6 +2229,19 @@
                    class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">ULTG</label>
+            <select id="anp-ultg" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Auto --</option>
+              <option value="ULTG BANGKA">ULTG BANGKA</option>
+              <option value="ULTG BELITUNG">ULTG BELITUNG</option>
+              <option value="ULTG BETUNG">ULTG BETUNG</option>
+              <option value="ULTG BOOM BARU">ULTG BOOM BARU</option>
+              <option value="ULTG BORANG">ULTG BORANG</option>
+              <option value="ULTG KERAMASAN">ULTG KERAMASAN</option>
+              <option value="ULTG PRABUMULIH">ULTG PRABUMULIH</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rating Tegangan (kV)</label>
             <select id="anp-tegangan" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="70">70 kV</option>
@@ -2237,7 +2250,7 @@
               <option value="500">500 kV</option>
             </select>
           </div>
-          <div class="lg:col-span-2">
+          <div>
             <div class="flex items-center justify-between mb-1">
               <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tinggi Tower (m)</label>
               <div class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-[10px] font-bold">
@@ -2433,8 +2446,13 @@
           </div>
         </div>
 
+        <div id="anp-edit-banner" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200">
+          <span>✏️ <strong>Mode Edit:</strong> sedang mengedit <span id="anp-edit-label" class="font-bold"></span></span>
+          <button type="button" onclick="cancelAnpEdit()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">Batal Edit</button>
+        </div>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
           <button type="button" onclick="copyAnpWaText(this)" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">📋 Salin WA Template</button>
+          <button id="anp-btn-cancel-edit" type="button" onclick="cancelAnpEdit()" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white transition">✖️ Batal</button>
           <button id="anp-btn-save" type="button" onclick="saveAnalisaPetirRecord()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition">💾 Simpan Analisa &amp; Temuan</button>
         </div>
       </section>
@@ -2537,6 +2555,8 @@
           <div class="flex flex-wrap items-center gap-2">
             <input id="anp-data-search" type="text" placeholder="Cari Tower / Penghantar / Temuan..." oninput="renderAnpDataTable()"
                    class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none min-w-[220px]" />
+            <button type="button" onclick="configureAnpGsheetWebhook()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white" title="Atur URL Web App Apps Script untuk sinkronisasi langsung ke sheet ANALISA BFO/SF">⚙️ Webhook Sheet</button>
+            <button id="anp-btn-push-gsheet" type="button" onclick="pushAllAnpToGsheet()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white" title="Kirim semua data Tab 6 ke Google Sheet ANALISA BFO/SF">☁️ Sync ke GSheet</button>
             <button type="button" onclick="exportAnpCsv()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">📥 Export CSV</button>
             <button type="button" onclick="exportAnpExcel()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#00529b] hover:bg-[#003b73] text-white shadow">📊 Download Excel</button>
           </div>
@@ -8733,11 +8753,14 @@
       return map;
     })();
 
+    const ANP_GSHEET_WEBHOOK_KEY = "lds_anp_gsheet_webhook_v1";
+    const ANP_DEFAULT_GSHEET_WEBHOOK = "https://script.google.com/macros/s/AKfycbwW509BbQsJRDXcnj9_FUeVb3sJ66f5hxdOUqMb_Zu_wtIduh70t_9zNrg6TmtyWw8Qww/exec";
     const anpState = {
       subTab: "analisa",
       tinggiMode: "auto",
       sudutMode: "hitung",
       lineMode: "LINE 1",
+      editingId: null,
       lastResult: null,
       records: []
     };
@@ -8761,6 +8784,17 @@
       "PNANG-KOBA": ["ULTG BANGKA", "PANGKALPINANG - KOBA"],
       "PANGKALPINANG - KOBA": ["ULTG BANGKA", "PANGKALPINANG - KOBA"],
       "PANGKAL PINANG - KOBA": ["ULTG BANGKA", "PANGKALPINANG - KOBA"],
+      "PNANG-KLAPA": ["ULTG BANGKA", "PANGKALPINANG - KELAPA"],
+      "PANGKALPINANG - KELAPA": ["ULTG BANGKA", "PANGKALPINANG - KELAPA"],
+      "PANGKAL PINANG - KELAPA": ["ULTG BANGKA", "PANGKALPINANG - KELAPA"],
+      "KOBA-TBOLI": ["ULTG BANGKA", "KOBA - TOBOALI"],
+      "KOBA - TOBOALI": ["ULTG BANGKA", "KOBA - TOBOALI"],
+      "ANYIR-PNANG": ["ULTG BANGKA", "AIR ANYIR - PANGKAL PINANG"],
+      "AIR ANYIR - PANGKAL PINANG": ["ULTG BANGKA", "AIR ANYIR - PANGKAL PINANG"],
+      "AIR ANYIR - PANGKALPINANG": ["ULTG BANGKA", "AIR ANYIR - PANGKAL PINANG"],
+      "AIR ANYIR - PANGKALPINANG - SUNGAILIAT": ["ULTG BANGKA", "AIR ANYIR - PANGKAL PINANG"],
+      "MNTOK-LP": ["ULTG BANGKA", "MUNTOK - LANDING POINT"],
+      "MUNTOK - LANDING POINT": ["ULTG BANGKA", "MUNTOK - LANDING POINT"],
       "AAIR-SLIAT": ["ULTG BANGKA", "AIR ANYIR - SUNGAI LIAT"],
       "AIR ANYIR - SUNGAI LIAT": ["ULTG BANGKA", "AIR ANYIR - SUNGAI LIAT"],
       "AIR ANYIR - SUNGAILIAT": ["ULTG BANGKA", "AIR ANYIR - SUNGAI LIAT"],
@@ -8828,8 +8862,16 @@
     function normalizeAnpRecord(rec) {
       if (!rec || typeof rec !== "object") return rec;
       const out = { ...rec };
-      if (out.ultg && out.penghantar && out.line && out.noTower) {
+      const stripParenLine = (s) => {
+        let cur = String(s || "").trim();
+        while (/\s*\((?:2\s*LINE|LINE\s*[12])\)\s*$/i.test(cur)) {
+          cur = cur.replace(/\s*\((?:2\s*LINE|LINE\s*[12])\)\s*$/i, "").trim();
+        }
+        return cur;
+      };
+      if (out.ultg && out.ultg !== "-" && out.penghantar && out.line && out.noTower) {
         out.ultg = normalizeAnpUltg(out.ultg);
+        out.penghantar = stripParenLine(out.penghantar);
         out.line = normalizeAnpLine(out.line, out.lineMode);
         out.noTower = formatAnpTowerNums(out.noTower);
         out.tower = `${out.penghantar} (${out.line}) • ${out.noTower}`;
@@ -8838,7 +8880,7 @@
       const raw = String(out.tower || "").trim();
       const kv = parseInt(out.kv, 10) || 150;
       let ultg = out.ultg ? normalizeAnpUltg(out.ultg) : "";
-      let penghantar = out.penghantar || "";
+      let penghantar = out.penghantar ? stripParenLine(out.penghantar) : "";
       let line = out.line ? normalizeAnpLine(out.line, out.lineMode) : "";
       let noTower = out.noTower || "";
 
@@ -8849,15 +8891,20 @@
         const segKey = mDb[2].toUpperCase().replace(/\s*-\s*/g, "-").trim();
         const segSpaced = mDb[2].toUpperCase().replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim();
         const mapped = ANP_SEG_ALIAS_MAP[segKey] || ANP_SEG_ALIAS_MAP[segSpaced];
-        ultg = mapped ? mapped[0] : (ultg || "-");
+        ultg = (ultg && ultg !== "-") ? ultg : (mapped ? mapped[0] : "-");
         penghantar = `TRS ${kvDb} kV ${mapped ? mapped[1] : segSpaced}`;
         noTower = formatAnpTowerNums(mDb[3]);
         line = normalizeAnpLine(line, out.lineMode);
       } else if (raw.includes("•")) {
-        // Case 2: Format historis ("MRINA-KYUNG #2 • T.125 (KERAMASAN)")
+        // Case 2: Format historis ("MRINA-KYUNG #2 • T.125 (KERAMASAN)") atau ("TRS 150 KV ... (2 Line) • T.0004")
         const parts = raw.split("•");
-        const left = (parts[0] || "").trim();
+        let left = (parts[0] || "").trim();
         const right = (parts.slice(1).join("•") || "").trim();
+        let mParenLine;
+        while ((mParenLine = left.match(/\((2\s*LINE|LINE\s*[12])\)\s*$/i)) !== null) {
+          if (!line || line === "-") line = normalizeAnpLine(mParenLine[1], out.lineMode);
+          left = left.slice(0, mParenLine.index).trim();
+        }
         const mLine = left.match(/(#\d(?:\s*[,&-]\s*#?\d|\s+#\d)?)\s*$/);
         const segRaw = (mLine ? left.slice(0, mLine.index) : left).replace(/^TRS\s*\d+\s*KV\s+/i, "").trim().toUpperCase();
         const segCompact = segRaw.replace(/\s*-\s*/g, "-");
@@ -8867,7 +8914,7 @@
         const mapped = ANP_SEG_ALIAS_MAP[segCompact] || ANP_SEG_ALIAS_MAP[segSpaced] || ANP_SEG_ALIAS_MAP[segRaw];
         ultg = mapped ? mapped[0] : normalizeAnpUltg(mUltg ? mUltg[1] : ultg);
         penghantar = `TRS ${kv} kV ${mapped ? mapped[1] : segSpaced}`;
-        line = normalizeAnpLine(mLine ? mLine[1] : "", out.lineMode);
+        line = normalizeAnpLine(mLine ? mLine[1] : line, out.lineMode);
         noTower = formatAnpTowerNums(twrRaw);
       } else {
         // Fallback manual input
@@ -8877,8 +8924,12 @@
         noTower = noTower ? formatAnpTowerNums(noTower) : "-";
       }
 
-      if (ultg === "-" && typeof allTanahRecords !== "undefined" && Array.isArray(allTanahRecords)) {
-        const matchDb = allTanahRecords.find(x => x.t === raw);
+      if ((ultg === "-" || !ultg) && typeof allTanahRecords !== "undefined" && Array.isArray(allTanahRecords)) {
+        const numMatch = String(noTower || "").match(/\d+/);
+        const numVal = numMatch ? parseInt(numMatch[0], 10) : null;
+        const phtClean = String(penghantar || "").replace(/^TRS\s*\d+\s*KV\s+/i, "").trim().toUpperCase();
+        const matchDb = allTanahRecords.find(x => x.t === raw) ||
+          (numVal !== null ? allTanahRecords.find(x => String(x.s || "").toUpperCase().includes(phtClean) && new RegExp(`#0*${numVal}\\b`).test(String(x.t || ""))) : null);
         if (matchDb?.u) ultg = normalizeAnpUltg(matchDb.u);
       }
 
@@ -8903,34 +8954,32 @@
         const rawDel = localStorage.getItem(ANP_DELETED_KEY);
         if (rawDel) deletedIds = new Set(JSON.parse(rawDel));
       } catch (_) {}
+      const liveSeeds = (Array.isArray(window.REKAP_LDS_DATA?.bfo_sf_records) && window.REKAP_LDS_DATA.bfo_sf_records.length > 0)
+        ? window.REKAP_LDS_DATA.bfo_sf_records
+        : (Array.isArray(ANP_SEED_RECORDS) ? ANP_SEED_RECORDS : []);
       const seedById = new Map();
-      if (Array.isArray(ANP_SEED_RECORDS)) {
-        for (const s of ANP_SEED_RECORDS) {
-          if (s && s.id) seedById.set(s.id, s);
-        }
+      for (const s of liveSeeds) {
+        if (s && s.id) seedById.set(s.id, s);
       }
       const seen = new Set();
       const merged = [];
       for (const r of localRecs) {
         if (r && r.id && !seen.has(r.id)) {
-          // Abaikan cache bfo_* lama agar tidak menimpa data terbaru dari ANP_SEED_RECORDS
-          if (String(r.id).startsWith("bfo_") || seedById.has(r.id)) continue;
+          // Pertahankan input manual atau record hasil edit user; abaikan cache bfo_* lama yang belum pernah diedit
+          if ((String(r.id).startsWith("bfo_") || seedById.has(r.id)) && !r.edited) continue;
           seen.add(r.id);
           merged.push(normalizeAnpRecord(r));
         }
       }
-      if (Array.isArray(ANP_SEED_RECORDS)) {
-        for (const s of ANP_SEED_RECORDS) {
-          if (s && s.id && !seen.has(s.id) && !deletedIds.has(s.id)) {
-            seen.add(s.id);
-            merged.push(normalizeAnpRecord(s));
-          }
+      for (const s of liveSeeds) {
+        if (s && s.id && !seen.has(s.id) && !deletedIds.has(s.id)) {
+          seen.add(s.id);
+          merged.push(normalizeAnpRecord(s));
         }
       }
-      // Bersihkan cache bfo_* lama dari localStorage agar hanya menyimpan input manual user
       try {
-        const customOnly = merged.filter(r => r && r.id && !String(r.id).startsWith("bfo_") && !seedById.has(r.id));
-        localStorage.setItem(ANP_STORAGE_KEY, JSON.stringify(customOnly));
+        const toKeep = merged.filter(r => r && r.id && (r.edited || (!String(r.id).startsWith("bfo_") && !seedById.has(r.id))));
+        localStorage.setItem(ANP_STORAGE_KEY, JSON.stringify(toKeep));
       } catch (_) {}
       anpState.records = merged;
       const b1 = document.getElementById("badge-nav-analisa");
@@ -9028,6 +9077,7 @@
 
     window.calculateAnalisaPetir = function() {
       const tower = (document.getElementById("anp-tower")?.value || "").trim() || "-";
+      const ultgInput = (document.getElementById("anp-ultg")?.value || "").trim();
       const tanggal = document.getElementById("anp-tanggal")?.value || new Date().toISOString().slice(0, 10);
       let geom = null, tipeLabel = "Manual";
       const kv = parseFloat(document.getElementById("anp-tegangan")?.value) || 150;
@@ -9158,7 +9208,7 @@
 
       anpState.lastResult = {
         id: "anp_" + Date.now(),
-        tanggal, tower,
+        tanggal, ultg: ultgInput || undefined, tower,
         modeTinggi: anpState.tinggiMode === "auto" ? "Otomatis" : "Manual",
         tipeLabel, kv, geom, R, ins, ah, I, didt,
         sudut: +sudut.toFixed(2),
@@ -9452,10 +9502,99 @@
       document.getElementById("anp-wa-modal")?.classList.add("hidden");
     };
 
+    window.configureAnpGsheetWebhook = function() {
+      const cur = localStorage.getItem(ANP_GSHEET_WEBHOOK_KEY) || ANP_DEFAULT_GSHEET_WEBHOOK;
+      const val = window.prompt("URL Web App Google Apps Script (otomatis sinkron ke sheet ANALISA BFO/SF):\nKosongkan untuk kembali ke URL default.", cur);
+      if (val === null) return;
+      const trimmed = val.trim();
+      if (trimmed) {
+        localStorage.setItem(ANP_GSHEET_WEBHOOK_KEY, trimmed);
+        alert("✅ URL Webhook Google Sheet ANALISA BFO/SF tersimpan!");
+      } else {
+        localStorage.removeItem(ANP_GSHEET_WEBHOOK_KEY);
+        alert("ℹ️ Menggunakan URL Webhook default.");
+      }
+    };
+
+    window.pushAllAnpToGsheet = async function(silent = false) {
+      let url = localStorage.getItem(ANP_GSHEET_WEBHOOK_KEY) || ANP_DEFAULT_GSHEET_WEBHOOK;
+      if (!url) {
+        if (silent) return;
+        configureAnpGsheetWebhook();
+        url = localStorage.getItem(ANP_GSHEET_WEBHOOK_KEY) || ANP_DEFAULT_GSHEET_WEBHOOK;
+        if (!url) return;
+      }
+      const btn = document.getElementById("anp-btn-push-gsheet");
+      const orig = btn ? btn.innerHTML : "";
+      if (btn) btn.innerHTML = "⏳ Mengirim...";
+      try {
+        const sorted = [...anpState.records].sort((a, b) => String(a.tanggal || "").localeCompare(String(b.tanggal || "")));
+        const rows = sorted.map((r, idx) => {
+          const num = String(r.noTower || "").replace(/^T\./i, "");
+          const phtClean = String(r.penghantar || "").replace(/^TRS\s*\d+\s*KV\s+/i, "").trim();
+          const towerRef = r.towerRef || `TOWER SUTT ${r.kv} kV ${phtClean} #${num}`;
+          return [
+            idx + 1, r.tanggal, r.ultg || "-", r.penghantar || "-", r.line || "-",
+            towerRef, r.noTower || "-", r.modeTinggi || "Otomatis", r.tipeLabel || "-",
+            r.kv || 150, r.R ?? 0, r.ins ?? 12, r.ah ?? 146, r.I ?? 0, r.didt ?? 30, r.sudut ?? 15,
+            r.bilIns ?? 1105, r.bilAh ?? 979.75,
+            r.rowsBfo?.[1]?.vtTwr ?? 0, r.rowsBfo?.[1]?.vtGsw ?? 0,
+            r.kesBfo || "NON BFO", r.kesSf || "NON SF",
+            String(r.tanggal || "").slice(0, 4), r.temuanText || "-"
+          ];
+        });
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "replace_all", sheet: "ANALISA BFO/SF", rows })
+        });
+        if (btn) {
+          btn.innerHTML = "✅ Terkirim!";
+          setTimeout(() => { btn.innerHTML = orig; }, 2200);
+        }
+        if (!silent) alert(`✅ ${rows.length} data analisa berhasil dikirim ke Google Sheet ANALISA BFO/SF!`);
+      } catch (err) {
+        if (btn) btn.innerHTML = orig;
+        if (!silent) alert("❌ Gagal mengirim ke Google Sheet: " + err.message);
+      }
+    };
+
+    window.editAnpRecord = function(id) {
+      const rec = anpState.records.find(x => String(x.id) === String(id));
+      if (!rec) return;
+      anpState.editingId = rec.id;
+      viewAnpRecord(id);
+      const banner = document.getElementById("anp-edit-banner");
+      const lbl = document.getElementById("anp-edit-label");
+      const btnCancel = document.getElementById("anp-btn-cancel-edit");
+      const btnSave = document.getElementById("anp-btn-save");
+      if (banner) banner.classList.remove("hidden");
+      if (lbl) lbl.textContent = `${rec.tanggal} • ${rec.penghantar} (${rec.noTower})`;
+      if (btnCancel) btnCancel.classList.remove("hidden");
+      if (btnSave) btnSave.innerHTML = "💾 Update Analisa &amp; Temuan";
+    };
+
+    window.cancelAnpEdit = function() {
+      anpState.editingId = null;
+      document.getElementById("anp-edit-banner")?.classList.add("hidden");
+      document.getElementById("anp-btn-cancel-edit")?.classList.add("hidden");
+      const btnSave = document.getElementById("anp-btn-save");
+      if (btnSave) btnSave.innerHTML = "💾 Simpan Analisa &amp; Temuan";
+    };
+
     window.saveAnalisaPetirRecord = function() {
       const res = calculateAnalisaPetir();
+      const isEdit = Boolean(anpState.editingId);
+      const existing = isEdit ? anpState.records.find(r => String(r.id) === String(anpState.editingId)) : null;
       const rec = normalizeAnpRecord({
         ...res,
+        id: existing ? existing.id : res.id,
+        ultg: (res.ultg && res.ultg !== "-") ? res.ultg : (existing?.ultg && existing.ultg !== "-" ? existing.ultg : undefined),
+        penghantar: existing?.penghantar || res.penghantar,
+        noTower: existing?.noTower || res.noTower,
+        towerRef: existing?.towerRef || res.towerRef,
+        edited: true,
         lineMode: anpState.lineMode,
         temuanL1: getAnpTemuanText("l1"),
         temuanL2: getAnpTemuanText("l2")
@@ -9463,16 +9602,24 @@
       rec.temuanText = rec.lineMode === "LINE 1 DAN 2"
         ? `L1: ${rec.temuanL1} | L2: ${rec.temuanL2}`
         : `${rec.lineMode}: ${rec.temuanL1}`;
-      anpState.records.unshift(rec);
+      if (isEdit && existing) {
+        const idx = anpState.records.findIndex(r => String(r.id) === String(anpState.editingId));
+        if (idx !== -1) anpState.records[idx] = rec;
+        else anpState.records.unshift(rec);
+        cancelAnpEdit();
+      } else {
+        anpState.records.unshift(rec);
+      }
       saveAnpRecordsToStorage();
       populateAnpFilters();
       const btn = document.getElementById("anp-btn-save");
       if (btn) {
         const orig = btn.innerHTML;
-        btn.innerHTML = "✅ Tersimpan!";
+        btn.innerHTML = isEdit ? "✅ Diperbarui!" : "✅ Tersimpan!";
         setTimeout(() => { btn.innerHTML = orig; }, 1800);
       }
       renderAnpDataTable();
+      pushAllAnpToGsheet(true);
     };
 
     window.deleteAnpRecord = function(id) {
@@ -9486,6 +9633,7 @@
       saveAnpRecordsToStorage();
       populateAnpFilters();
       renderAnpDataTable();
+      pushAllAnpToGsheet(true);
     };
 
     function populateAnpFilters() {
@@ -9625,6 +9773,7 @@
             <td class="py-2 px-3 text-center">
               <div class="inline-flex items-center gap-1">
                 <button type="button" onclick='viewAnpRecord("${r.id}")' class="px-2 py-1 rounded bg-sky-600/20 text-sky-300 hover:bg-sky-600 hover:text-white font-bold" title="Buka & simulasikan data ini di Tab Analisa">👁️ View</button>
+                <button type="button" onclick='editAnpRecord("${r.id}")' class="px-2 py-1 rounded bg-amber-600/20 text-amber-300 hover:bg-amber-600 hover:text-white font-bold" title="Edit data analisa ini">✏️ Edit</button>
                 <button type="button" onclick='openAnpWaModal(anpState.records.find(x => x.id === "${r.id}"), { lineMode: "${escapeHtml(r.lineMode || "LINE 1")}", l1: ${JSON.stringify(r.temuanL1 || "-")}, l2: ${JSON.stringify(r.temuanL2 || "-")} })' class="px-2 py-1 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600 hover:text-white font-bold">WA</button>
                 <button type="button" onclick='deleteAnpRecord("${r.id}")' class="px-2 py-1 rounded bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white font-bold">Hapus</button>
               </div>
@@ -9658,6 +9807,8 @@
 
       const elKv = document.getElementById("anp-tegangan");
       if (elKv && rec.kv) elKv.value = String(rec.kv);
+      const elUltg = document.getElementById("anp-ultg");
+      if (elUltg) elUltg.value = (rec.ultg && rec.ultg !== "-") ? normalizeAnpUltg(rec.ultg) : "";
 
       const tipeRaw = String(rec.tipeLabel || "").trim();
       const baseTipe = tipeRaw.split(/\s+/)[0];
@@ -9882,6 +10033,9 @@
             if (mKv && document.getElementById("anp-tegangan")) {
               const kvStr = mKv[1];
               if (["70", "150", "275", "500"].includes(kvStr)) document.getElementById("anp-tegangan").value = kvStr;
+            }
+            if (match.u && document.getElementById("anp-ultg")) {
+              document.getElementById("anp-ultg").value = normalizeAnpUltg(match.u);
             }
             const hint = document.getElementById("anp-tower-autofill-hint");
             if (hint) hint.textContent = `Auto-fill dari Database LDS: ${match.u} • Pentanahan ${rVal ?? "-"} Ω (${match.ct_r !== null ? "CT Ring" : "NS"})`;
