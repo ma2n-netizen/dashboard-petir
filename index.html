@@ -8875,10 +8875,11 @@
       if (typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords) || !allTanahRecords.length) {
         return "";
       }
+      const getTwr = (x) => String(x?.n || x?.t || "").trim();
       const raw = String(rawTower || "").trim();
       if (raw) {
-        const exact = allTanahRecords.find(x => String(x.t || "").trim().toUpperCase() === raw.toUpperCase());
-        if (exact?.t) return exact.t;
+        const exact = allTanahRecords.find(x => getTwr(x).toUpperCase() === raw.toUpperCase());
+        if (exact) return getTwr(exact);
       }
       const numMatch = String(noTower || raw || "").match(/#?\s*0*(\d+[A-Za-z]?)\b(?!.*#\s*\d)/);
       const numTok = numMatch ? numMatch[1].toUpperCase() : "";
@@ -8896,16 +8897,16 @@
       const numRe = new RegExp(`#\\s*0*${numInt}\\b`, "i");
       const byExactSeg = allTanahRecords.find(x => {
         const s = String(x.i || x.s || "").toUpperCase();
-        const t = String(x.t || "").toUpperCase();
+        const t = getTwr(x).toUpperCase();
         return (s.includes(segClean) || t.includes(segClean)) && numRe.test(t);
       });
-      if (byExactSeg?.t) return byExactSeg.t;
+      if (byExactSeg) return getTwr(byExactSeg);
       if (segTokens.length >= 2) {
         const byTokens = allTanahRecords.find(x => {
-          const hay = `${x.i || ""} ${x.s || ""} ${x.t || ""}`.toUpperCase();
-          return segTokens.every(tok => hay.includes(tok)) && numRe.test(String(x.t || ""));
+          const hay = `${x.i || ""} ${x.s || ""} ${getTwr(x)}`.toUpperCase();
+          return segTokens.every(tok => hay.includes(tok)) && numRe.test(getTwr(x));
         });
-        if (byTokens?.t) return byTokens.t;
+        if (byTokens) return getTwr(byTokens);
       }
       return "";
     }
@@ -8983,8 +8984,8 @@
         const numMatch = String(noTower || "").match(/\d+/);
         const numVal = numMatch ? parseInt(numMatch[0], 10) : null;
         const phtClean = String(penghantar || "").replace(/^TRS\s*\d+\s*KV\s+/i, "").trim().toUpperCase();
-        const matchDb = allTanahRecords.find(x => x.t === raw) ||
-          (numVal !== null ? allTanahRecords.find(x => String(x.s || "").toUpperCase().includes(phtClean) && new RegExp(`#0*${numVal}\\b`).test(String(x.t || ""))) : null);
+        const matchDb = allTanahRecords.find(x => (x.n || x.t) === raw) ||
+          (numVal !== null ? allTanahRecords.find(x => String(x.i || x.s || "").toUpperCase().includes(phtClean) && new RegExp(`#0*${numVal}\\b`).test(String(x.n || x.t || ""))) : null);
         if (matchDb?.u) ultg = normalizeAnpUltg(matchDb.u);
       }
 
@@ -10103,18 +10104,22 @@
       const list = allTanahRecords
         .filter(r => String(r.i || r.s || "").trim() === selectedPht)
         .sort((a, b) => {
-          const na = parseInt((String(a.t || "").match(/#0*(\d+)/) || [0, 0])[1], 10);
-          const nb = parseInt((String(b.t || "").match(/#0*(\d+)/) || [0, 0])[1], 10);
-          return na !== nb ? na - nb : String(a.t || "").localeCompare(String(b.t || ""));
+          const ta = String(a.n || a.t || "");
+          const tb = String(b.n || b.t || "");
+          const na = parseInt((ta.match(/#0*(\d+)/) || [0, 0])[1], 10);
+          const nb = parseInt((tb.match(/#0*(\d+)/) || [0, 0])[1], 10);
+          return na !== nb ? na - nb : ta.localeCompare(tb);
         });
       selTwr.innerHTML = `<option value="">-- Pilih Nomor Tower (${list.length}) --</option>` +
         list.map(r => {
-          const rVal = (r.ct_r !== null && r.ct_r !== undefined) ? `${r.ct_r} Ω (CT)` : (r.ns !== null && r.ns !== undefined ? `${r.ns} Ω (NS)` : "-");
-          const mNum = String(r.t || "").match(/(#[0-9A-Za-z]+)\s*$/);
-          const lbl = mNum ? `${mNum[1]} — ${r.t} [${rVal}]` : `${r.t} [${rVal}]`;
-          return `<option value="${escapeHtml(r.t)}">${escapeHtml(lbl)}</option>`;
+          const tName = String(r.n || r.t || "").trim();
+          const fmtR = (v) => parseFloat(Number(v).toFixed(3));
+          const rVal = (r.ct_r !== null && r.ct_r !== undefined) ? `${fmtR(r.ct_r)} Ω (CT)` : (r.ns !== null && r.ns !== undefined ? `${fmtR(r.ns)} Ω (NS)` : "-");
+          const mNum = tName.match(/(#[0-9A-Za-z]+)\s*$/);
+          const lbl = mNum ? `${mNum[1]} — ${tName} [${rVal}]` : `${tName} [${rVal}]`;
+          return `<option value="${escapeHtml(tName)}">${escapeHtml(lbl)}</option>`;
         }).join("");
-      if (preserveTower && list.some(r => r.t === preserveTower)) selTwr.value = preserveTower;
+      if (preserveTower && list.some(r => String(r.n || r.t || "").trim() === preserveTower)) selTwr.value = preserveTower;
     }
 
     window.onAnpFormUltgChange = function() {
@@ -10145,20 +10150,21 @@
 
     function syncAnpFormDropdownsFromTower(towerRef) {
       if (!towerRef || typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords)) return;
-      const match = allTanahRecords.find(r => String(r.t || "").trim().toUpperCase() === String(towerRef).trim().toUpperCase());
+      const match = allTanahRecords.find(r => String(r.n || r.t || "").trim().toUpperCase() === String(towerRef).trim().toUpperCase());
       if (!match) return;
       const u = normalizeAnpUltg(match.u);
       const pht = String(match.i || match.s || "").trim();
+      const tName = String(match.n || match.t || "").trim();
       const elUltg = document.getElementById("anp-ultg");
       if (elUltg && u !== "-") elUltg.value = u;
       populateAnpFormPenghantar(u !== "-" ? u : "", pht);
-      populateAnpFormTowers(pht, match.t);
+      populateAnpFormTowers(pht, tName);
     }
 
     window.refreshAnalisaPetirView = function() {
       const dl = document.getElementById("anp-tower-datalist");
       if (dl && typeof allTanahRecords !== "undefined" && Array.isArray(allTanahRecords) && dl.options.length === 0) {
-        dl.innerHTML = allTanahRecords.map(r => `<option value="${escapeHtml(r.t)}">${escapeHtml(r.u)} • ${escapeHtml(r.i)}</option>`).join("");
+        dl.innerHTML = allTanahRecords.map(r => `<option value="${escapeHtml(r.n || r.t || "")}">${escapeHtml(r.u)} • ${escapeHtml(r.i)}</option>`).join("");
       }
       const selPht = document.getElementById("anp-penghantar-select");
       if (selPht && selPht.options.length <= 1 && typeof allTanahRecords !== "undefined" && allTanahRecords.length > 0) {
@@ -10185,13 +10191,14 @@
       document.getElementById("anp-tower")?.addEventListener("change", (e) => {
         const val = (e.target.value || "").trim();
         if (typeof allTanahRecords !== "undefined" && Array.isArray(allTanahRecords)) {
-          const match = allTanahRecords.find(r => r.t === val);
+          const match = allTanahRecords.find(r => String(r.n || r.t || "").trim() === val);
           if (match) {
-            const rVal = (match.ct_r !== null && match.ct_r !== undefined) ? match.ct_r : match.ns;
-            if (rVal !== null && rVal !== undefined) {
+            const rawR = (match.ct_r !== null && match.ct_r !== undefined) ? match.ct_r : match.ns;
+            const rVal = (rawR !== null && rawR !== undefined) ? parseFloat(Number(rawR).toFixed(3)) : null;
+            if (rVal !== null) {
               document.getElementById("anp-pentanahan").value = rVal;
             }
-            const mKv = String(match.i || match.t || "").match(/(\d+)\s*KV/i);
+            const mKv = String(match.i || match.n || match.t || "").match(/(\d+)\s*KV/i);
             if (mKv && document.getElementById("anp-tegangan")) {
               const kvStr = mKv[1];
               if (["70", "150", "275", "500"].includes(kvStr)) document.getElementById("anp-tegangan").value = kvStr;
