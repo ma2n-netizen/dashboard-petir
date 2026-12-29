@@ -2216,22 +2216,10 @@
       <!-- Form Input -->
       <section class="glass-card rounded-2xl p-4 lg:p-5 shadow-xl space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-          <div class="lg:col-span-2">
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nama Tower (Cari / Ketik Manual)</label>
-            <input id="anp-tower" type="text" list="anp-tower-datalist" placeholder="Contoh: TOWER SUTT 150 KV KYUNG - GMWNG #0163"
-                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <datalist id="anp-tower-datalist"></datalist>
-            <p id="anp-tower-autofill-hint" class="text-[11px] text-slate-400 mt-1">Pilih tower dari daftar untuk mengisi pentanahan (CT Ring → NS) &amp; tegangan otomatis.</p>
-          </div>
           <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tanggal</label>
-            <input id="anp-tanggal" type="date"
-                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">ULTG</label>
-            <select id="anp-ultg" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">-- Auto --</option>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">1. ULTG</label>
+            <select id="anp-ultg" onchange="onAnpFormUltgChange()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Semua ULTG --</option>
               <option value="ULTG BANGKA">ULTG BANGKA</option>
               <option value="ULTG BELITUNG">ULTG BELITUNG</option>
               <option value="ULTG BETUNG">ULTG BETUNG</option>
@@ -2240,6 +2228,30 @@
               <option value="ULTG KERAMASAN">ULTG KERAMASAN</option>
               <option value="ULTG PRABUMULIH">ULTG PRABUMULIH</option>
             </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">2. Penghantar (Referensi)</label>
+            <select id="anp-penghantar-select" onchange="onAnpFormPenghantarChange()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Pilih Penghantar --</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">3. Nomor Tower (Dropdown Referensi)</label>
+            <select id="anp-tower-select" onchange="onAnpFormTowerSelectChange()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Pilih Penghantar Dahulu --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tanggal</label>
+            <input id="anp-tanggal" type="date"
+                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-3">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nama Tower Referensi (Terisi Otomatis / Bisa Cari)</label>
+            <input id="anp-tower" type="text" list="anp-tower-datalist" placeholder="Otomatis terisi dari dropdown di atas..."
+                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="anp-tower-datalist"></datalist>
+            <p id="anp-tower-autofill-hint" class="text-[11px] text-slate-400 mt-1">Pilih ULTG → Penghantar → Nomor Tower untuk mengisi nama referensi, pentanahan (CT Ring → NS) &amp; tegangan otomatis.</p>
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rating Tegangan (kV)</label>
@@ -2250,7 +2262,7 @@
               <option value="500">500 kV</option>
             </select>
           </div>
-          <div>
+          <div class="lg:col-span-2">
             <div class="flex items-center justify-between mb-1">
               <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tinggi Tower (m)</label>
               <div class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-[10px] font-bold">
@@ -9855,12 +9867,15 @@
       if (!rec) return;
 
       const elTower = document.getElementById("anp-tower");
+      const resolvedRef = rec.towerRef || resolveOfficialTowerRef(rec.tower, rec.penghantar, rec.noTower);
       if (elTower) {
-        const resolvedRef = rec.towerRef || resolveOfficialTowerRef(rec.tower, rec.penghantar, rec.noTower);
         const twrLabel = resolvedRef || ((rec.tower && rec.tower !== "-")
           ? rec.tower
           : [rec.penghantar, rec.noTower].filter(v => v && v !== "-").join(" "));
         elTower.value = twrLabel || "-";
+      }
+      if (typeof syncAnpFormDropdownsFromTower === "function" && resolvedRef) {
+        syncAnpFormDropdownsFromTower(resolvedRef);
       }
 
       const elTgl = document.getElementById("anp-tanggal");
@@ -10065,10 +10080,89 @@
       }
     };
 
+    function populateAnpFormPenghantar(selectedUltg = "", preservePht = "") {
+      const selPht = document.getElementById("anp-penghantar-select");
+      if (!selPht || typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords)) return;
+      const uNorm = selectedUltg ? normalizeAnpUltg(selectedUltg) : "";
+      const scoped = uNorm
+        ? allTanahRecords.filter(r => normalizeAnpUltg(r.u) === uNorm)
+        : allTanahRecords;
+      const phts = [...new Set(scoped.map(r => String(r.i || r.s || "").trim()).filter(Boolean))].sort();
+      selPht.innerHTML = `<option value="">-- Pilih Penghantar (${phts.length}) --</option>` +
+        phts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+      if (preservePht && phts.includes(preservePht)) selPht.value = preservePht;
+    }
+
+    function populateAnpFormTowers(selectedPht = "", preserveTower = "") {
+      const selTwr = document.getElementById("anp-tower-select");
+      if (!selTwr || typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords)) return;
+      if (!selectedPht) {
+        selTwr.innerHTML = `<option value="">-- Pilih Penghantar Dahulu --</option>`;
+        return;
+      }
+      const list = allTanahRecords
+        .filter(r => String(r.i || r.s || "").trim() === selectedPht)
+        .sort((a, b) => {
+          const na = parseInt((String(a.t || "").match(/#0*(\d+)/) || [0, 0])[1], 10);
+          const nb = parseInt((String(b.t || "").match(/#0*(\d+)/) || [0, 0])[1], 10);
+          return na !== nb ? na - nb : String(a.t || "").localeCompare(String(b.t || ""));
+        });
+      selTwr.innerHTML = `<option value="">-- Pilih Nomor Tower (${list.length}) --</option>` +
+        list.map(r => {
+          const rVal = (r.ct_r !== null && r.ct_r !== undefined) ? `${r.ct_r} Ω (CT)` : (r.ns !== null && r.ns !== undefined ? `${r.ns} Ω (NS)` : "-");
+          const mNum = String(r.t || "").match(/(#[0-9A-Za-z]+)\s*$/);
+          const lbl = mNum ? `${mNum[1]} — ${r.t} [${rVal}]` : `${r.t} [${rVal}]`;
+          return `<option value="${escapeHtml(r.t)}">${escapeHtml(lbl)}</option>`;
+        }).join("");
+      if (preserveTower && list.some(r => r.t === preserveTower)) selTwr.value = preserveTower;
+    }
+
+    window.onAnpFormUltgChange = function() {
+      const u = document.getElementById("anp-ultg")?.value || "";
+      populateAnpFormPenghantar(u);
+      populateAnpFormTowers("");
+    };
+
+    window.onAnpFormPenghantarChange = function() {
+      const pht = document.getElementById("anp-penghantar-select")?.value || "";
+      populateAnpFormTowers(pht);
+      if (pht && typeof allTanahRecords !== "undefined") {
+        const sample = allTanahRecords.find(r => String(r.i || r.s || "").trim() === pht);
+        if (sample?.u && document.getElementById("anp-ultg")) {
+          document.getElementById("anp-ultg").value = normalizeAnpUltg(sample.u);
+        }
+      }
+    };
+
+    window.onAnpFormTowerSelectChange = function() {
+      const twrVal = document.getElementById("anp-tower-select")?.value || "";
+      const elTower = document.getElementById("anp-tower");
+      if (elTower && twrVal) {
+        elTower.value = twrVal;
+        elTower.dispatchEvent(new Event("change"));
+      }
+    };
+
+    function syncAnpFormDropdownsFromTower(towerRef) {
+      if (!towerRef || typeof allTanahRecords === "undefined" || !Array.isArray(allTanahRecords)) return;
+      const match = allTanahRecords.find(r => String(r.t || "").trim().toUpperCase() === String(towerRef).trim().toUpperCase());
+      if (!match) return;
+      const u = normalizeAnpUltg(match.u);
+      const pht = String(match.i || match.s || "").trim();
+      const elUltg = document.getElementById("anp-ultg");
+      if (elUltg && u !== "-") elUltg.value = u;
+      populateAnpFormPenghantar(u !== "-" ? u : "", pht);
+      populateAnpFormTowers(pht, match.t);
+    }
+
     window.refreshAnalisaPetirView = function() {
       const dl = document.getElementById("anp-tower-datalist");
       if (dl && typeof allTanahRecords !== "undefined" && Array.isArray(allTanahRecords) && dl.options.length === 0) {
         dl.innerHTML = allTanahRecords.map(r => `<option value="${escapeHtml(r.t)}">${escapeHtml(r.u)} • ${escapeHtml(r.i)}</option>`).join("");
+      }
+      const selPht = document.getElementById("anp-penghantar-select");
+      if (selPht && selPht.options.length <= 1 && typeof allTanahRecords !== "undefined" && allTanahRecords.length > 0) {
+        populateAnpFormPenghantar(document.getElementById("anp-ultg")?.value || "");
       }
       calculateAnalisaPetir();
       if (anpState.subTab === "data") renderAnpDataTable();
