@@ -9782,19 +9782,26 @@
       const fSf = document.getElementById("anp-filter-sf")?.value || "ALL";
       const q = (document.getElementById("anp-data-search")?.value || "").toLowerCase().trim();
 
-      return anpState.records.filter(r => {
-        if (fUltg !== "ALL" && r.ultg !== fUltg) return false;
-        if (fPht !== "ALL" && r.penghantar !== fPht) return false;
-        if (fYear !== "ALL" && !String(r.tanggal || "").startsWith(fYear)) return false;
-        if (fKv !== "ALL" && String(r.kv) !== fKv) return false;
-        if (fBfo !== "ALL" && r.kesBfo !== fBfo) return false;
-        if (fSf !== "ALL" && r.kesSf !== fSf) return false;
-        if (q) {
-          const hay = `${r.tanggal} ${r.ultg} ${r.penghantar} ${r.line} ${r.noTower} ${r.tower} ${r.tipeLabel} ${r.temuanText}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+      return anpState.records
+        .filter(r => {
+          if (fUltg !== "ALL" && r.ultg !== fUltg) return false;
+          if (fPht !== "ALL" && r.penghantar !== fPht) return false;
+          if (fYear !== "ALL" && !String(r.tanggal || "").startsWith(fYear)) return false;
+          if (fKv !== "ALL" && String(r.kv) !== fKv) return false;
+          if (fBfo !== "ALL" && r.kesBfo !== fBfo) return false;
+          if (fSf !== "ALL" && r.kesSf !== fSf) return false;
+          if (q) {
+            const hay = `${r.tanggal} ${r.ultg} ${r.penghantar} ${r.line} ${r.noTower} ${r.tower} ${r.tipeLabel} ${r.temuanText}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const da = String(a.tanggal || "");
+          const db = String(b.tanggal || "");
+          if (db !== da) return db.localeCompare(da);
+          return String(b.noTower || "").localeCompare(String(a.noTower || ""));
+        });
     }
 
     window.renderAnpDataTable = function() {
