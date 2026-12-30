@@ -2437,7 +2437,10 @@
         </div>
 
         <div id="anp-temuan-line1-wrap" class="space-y-2">
-          <div id="anp-temuan-line1-title" class="text-xs font-extrabold text-sky-400 uppercase">Temuan Line 1</div>
+          <div class="flex items-center justify-between gap-2">
+            <div id="anp-temuan-line1-title" class="text-xs font-extrabold text-sky-400 uppercase">Temuan Line 1</div>
+            <button type="button" onclick="addAnpTemuanRow('l1')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600/20 text-sky-300 hover:bg-sky-600 hover:text-white border border-sky-500/30 transition">+ Tambah Temuan</button>
+          </div>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
             <select id="anp-l1-fasa" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">FASA (Pilih)</option><option value="ATAS">ATAS</option><option value="TENGAH">TENGAH</option><option value="BAWAH">BAWAH</option></select>
             <select id="anp-l1-alat" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">ALAT (Pilih)</option><option value="ARCHING HORN">ARCHING HORN</option><option value="ISOLATOR">ISOLATOR</option><option value="DGS">DGS</option><option value="LAIN2">LAIN2</option></select>
@@ -2445,10 +2448,14 @@
             <select id="anp-l1-sisi" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">SISI (Pilih)</option><option value="COLD">COLD</option><option value="HOT">HOT</option><option value="LAIN2">LAIN2</option></select>
             <input id="anp-l1-ket" type="text" placeholder="Keterangan Line 1..." class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           </div>
+          <div id="anp-l1-extra-rows" class="space-y-2"></div>
         </div>
 
         <div id="anp-temuan-line2-wrap" class="hidden space-y-2 pt-2 border-t border-slate-800/70">
-          <div class="text-xs font-extrabold text-amber-400 uppercase">Temuan Line 2</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-amber-400 uppercase">Temuan Line 2</div>
+            <button type="button" onclick="addAnpTemuanRow('l2')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600/20 text-amber-300 hover:bg-amber-600 hover:text-white border border-amber-500/30 transition">+ Tambah Temuan</button>
+          </div>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
             <select id="anp-l2-fasa" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">FASA (Pilih)</option><option value="ATAS">ATAS</option><option value="TENGAH">TENGAH</option><option value="BAWAH">BAWAH</option></select>
             <select id="anp-l2-alat" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">ALAT (Pilih)</option><option value="ARCHING HORN">ARCHING HORN</option><option value="ISOLATOR">ISOLATOR</option><option value="DGS">DGS</option><option value="LAIN2">LAIN2</option></select>
@@ -2456,6 +2463,7 @@
             <select id="anp-l2-sisi" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">SISI (Pilih)</option><option value="COLD">COLD</option><option value="HOT">HOT</option><option value="LAIN2">LAIN2</option></select>
             <input id="anp-l2-ket" type="text" placeholder="Keterangan Line 2..." class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           </div>
+          <div id="anp-l2-extra-rows" class="space-y-2"></div>
         </div>
 
         <div id="anp-edit-banner" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200">
@@ -9114,23 +9122,65 @@
       });
     };
 
+    window.addAnpTemuanRow = function(prefix, vals = {}) {
+      const wrap = document.getElementById(`anp-${prefix}-extra-rows`);
+      if (!wrap) return;
+      const row = document.createElement("div");
+      row.className = "anp-extra-temuan-row grid grid-cols-2 md:grid-cols-5 gap-3 items-center";
+      row.innerHTML = `
+        <select class="anp-ex-fasa px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">FASA (Pilih)</option><option value="ATAS">ATAS</option><option value="TENGAH">TENGAH</option><option value="BAWAH">BAWAH</option></select>
+        <select class="anp-ex-alat px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">ALAT (Pilih)</option><option value="ARCHING HORN">ARCHING HORN</option><option value="ISOLATOR">ISOLATOR</option><option value="DGS">DGS</option><option value="LAIN2">LAIN2</option></select>
+        <select class="anp-ex-kondisi px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">KONDISI (Pilih)</option><option value="FLASH">FLASH</option><option value="PECAH">PECAH</option></select>
+        <select class="anp-ex-sisi px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"><option value="">SISI (Pilih)</option><option value="COLD">COLD</option><option value="HOT">HOT</option><option value="LAIN2">LAIN2</option></select>
+        <div class="flex items-center gap-1.5">
+          <input type="text" placeholder="Keterangan tambahan..." class="anp-ex-ket w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button type="button" onclick="this.closest('.anp-extra-temuan-row').remove()" title="Hapus baris temuan ini" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 hover:bg-rose-600 hover:text-white shrink-0">✕</button>
+        </div>
+      `;
+      if (vals.fasa) row.querySelector(".anp-ex-fasa").value = vals.fasa;
+      if (vals.alat) row.querySelector(".anp-ex-alat").value = vals.alat;
+      if (vals.kondisi) row.querySelector(".anp-ex-kondisi").value = vals.kondisi;
+      if (vals.sisi) row.querySelector(".anp-ex-sisi").value = vals.sisi;
+      if (vals.ket) row.querySelector(".anp-ex-ket").value = vals.ket;
+      wrap.appendChild(row);
+    };
+
     window.resetAnpTemuan = function() {
       ["l1", "l2"].forEach(p => {
         ["fasa", "alat", "kondisi", "sisi", "ket"].forEach(f => {
           const el = document.getElementById(`anp-${p}-${f}`);
           if (el) el.value = "";
         });
+        const extraWrap = document.getElementById(`anp-${p}-extra-rows`);
+        if (extraWrap) extraWrap.innerHTML = "";
       });
     };
 
     function getAnpTemuanText(prefix) {
-      const fasa = document.getElementById(`anp-${prefix}-fasa`)?.value || "";
-      const alat = document.getElementById(`anp-${prefix}-alat`)?.value || "";
-      const kondisi = document.getElementById(`anp-${prefix}-kondisi`)?.value || "";
-      const sisi = document.getElementById(`anp-${prefix}-sisi`)?.value || "";
-      const ket = (document.getElementById(`anp-${prefix}-ket`)?.value || "").trim();
-      const parts = [fasa && `Fasa ${fasa}`, alat, kondisi, sisi && `Sisi ${sisi}`, ket].filter(Boolean);
-      return parts.length > 0 ? parts.join(" • ") : "-";
+      const formatRow = (fasa, alat, kondisi, sisi, ket) => {
+        const parts = [fasa && `Fasa ${fasa}`, alat, kondisi, sisi && `Sisi ${sisi}`, ket].filter(Boolean);
+        return parts.length > 0 ? parts.join(" • ") : "";
+      };
+      const items = [];
+      const primary = formatRow(
+        document.getElementById(`anp-${prefix}-fasa`)?.value || "",
+        document.getElementById(`anp-${prefix}-alat`)?.value || "",
+        document.getElementById(`anp-${prefix}-kondisi`)?.value || "",
+        document.getElementById(`anp-${prefix}-sisi`)?.value || "",
+        (document.getElementById(`anp-${prefix}-ket`)?.value || "").trim()
+      );
+      if (primary) items.push(primary);
+      document.querySelectorAll(`#anp-${prefix}-extra-rows .anp-extra-temuan-row`).forEach(row => {
+        const txt = formatRow(
+          row.querySelector(".anp-ex-fasa")?.value || "",
+          row.querySelector(".anp-ex-alat")?.value || "",
+          row.querySelector(".anp-ex-kondisi")?.value || "",
+          row.querySelector(".anp-ex-sisi")?.value || "",
+          (row.querySelector(".anp-ex-ket")?.value || "").trim()
+        );
+        if (txt) items.push(txt);
+      });
+      return items.length > 0 ? items.join(" ; ") : "-";
     }
 
     window.calculateAnalisaPetir = function() {
@@ -9930,13 +9980,8 @@
       setAnpLineMode(lm);
       resetAnpTemuan();
 
-      const applyTemuanFields = (prefix, raw) => {
-        if (!raw || raw === "-") return;
-        const cleaned = String(raw).replace(/^\s*(?:LINE\s*[12]|L[12])\s*:\s*/i, "").trim();
-        const subItems = cleaned.split(/\s*;\s*/).map(s => s.trim()).filter(Boolean);
-        const primary = subItems[0] || "";
-        const extraItems = subItems.slice(1);
-        const parts = primary.split(/\s*•\s*/).map(s => s.trim()).filter(Boolean);
+      const parseSingleTemuan = (itemStr) => {
+        const parts = String(itemStr || "").split(/\s*•\s*/).map(s => s.trim()).filter(Boolean);
         let fasa = "", alat = "", kondisi = "", sisi = "";
         const rest = [];
         for (const p of parts) {
@@ -9955,12 +10000,23 @@
             rest.push(p);
           }
         }
-        if (fasa) setVal(`anp-${prefix}-fasa`, fasa);
-        if (alat) setVal(`anp-${prefix}-alat`, alat);
-        if (kondisi) setVal(`anp-${prefix}-kondisi`, kondisi);
-        if (sisi) setVal(`anp-${prefix}-sisi`, sisi);
-        const ketAll = [...(rest.length ? [rest.join(" • ")] : []), ...extraItems];
-        if (ketAll.length) setVal(`anp-${prefix}-ket`, ketAll.join(" ; "));
+        return { fasa, alat, kondisi, sisi, ket: rest.join(" • ") };
+      };
+
+      const applyTemuanFields = (prefix, raw) => {
+        if (!raw || raw === "-") return;
+        const cleaned = String(raw).replace(/^\s*(?:LINE\s*[12]|L[12])\s*:\s*/i, "").trim();
+        const subItems = cleaned.split(/\s*;\s*/).map(s => s.trim()).filter(Boolean);
+        if (!subItems.length) return;
+        const first = parseSingleTemuan(subItems[0]);
+        if (first.fasa) setVal(`anp-${prefix}-fasa`, first.fasa);
+        if (first.alat) setVal(`anp-${prefix}-alat`, first.alat);
+        if (first.kondisi) setVal(`anp-${prefix}-kondisi`, first.kondisi);
+        if (first.sisi) setVal(`anp-${prefix}-sisi`, first.sisi);
+        if (first.ket) setVal(`anp-${prefix}-ket`, first.ket);
+        for (let idx = 1; idx < subItems.length; idx++) {
+          addAnpTemuanRow(prefix, parseSingleTemuan(subItems[idx]));
+        }
       };
 
       const rawL1 = (rec.temuanL1 && rec.temuanL1 !== "-") ? rec.temuanL1 : "";
