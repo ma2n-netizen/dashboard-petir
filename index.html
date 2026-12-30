@@ -10113,11 +10113,7 @@
       selTwr.innerHTML = `<option value="">-- Pilih Nomor Tower (${list.length}) --</option>` +
         list.map(r => {
           const tName = String(r.n || r.t || "").trim();
-          const fmtR = (v) => parseFloat(Number(v).toFixed(3));
-          const rVal = (r.ct_r !== null && r.ct_r !== undefined) ? `${fmtR(r.ct_r)} Ω (CT)` : (r.ns !== null && r.ns !== undefined ? `${fmtR(r.ns)} Ω (NS)` : "-");
-          const mNum = tName.match(/(#[0-9A-Za-z]+)\s*$/);
-          const lbl = mNum ? `${mNum[1]} — ${tName} [${rVal}]` : `${tName} [${rVal}]`;
-          return `<option value="${escapeHtml(tName)}">${escapeHtml(lbl)}</option>`;
+          return `<option value="${escapeHtml(tName)}">${escapeHtml(tName)}</option>`;
         }).join("");
       if (preserveTower && list.some(r => String(r.n || r.t || "").trim() === preserveTower)) selTwr.value = preserveTower;
     }
